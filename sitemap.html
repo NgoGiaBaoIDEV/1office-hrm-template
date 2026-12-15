@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IT Sitemap & RBAC Architecture — 1Office (1HRM)</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23F25C05'/%3E%3Ctext x='16' y='21' font-family='Segoe UI,Arial' font-size='14' font-weight='800' fill='%23fff' text-anchor='middle'%3E1H%3C/text%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --orange: #F25C05;
+      --orange-dark: #C2410C;
+      --orange-tint: #FFF7ED;
+      --navy: #0F172A;
+      --slate: #1E293B;
+      --muted: #475569;
+      --line: #CBD5E1;
+      --border: #E2E8F0;
+      --bg: #F1F5F9;
+      --card: #FFFFFF;
+      --c-admin: #6D28D9;
+      --c-hr: #EA580C;
+      --c-mgr: #0284C7;
+      --c-emp: #059669;
+      --c-dir: #334155;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--slate);
+      line-height: 1.4;
+      font-size: 13.5px;
+    }
+
+    /* Interactive Top Toolbar (hidden on print) */
+    .toolbar {
+      background: var(--navy);
+      color: #fff;
+      padding: 12px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.2);
+    }
+    .toolbar-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .toolbar-title { font-weight: 700; font-size: 14px; color: #FDBA74; margin-right: 6px; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(255,255,255,0.08);
+      color: #E2E8F0;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .pill .dot { width: 8px; height: 8px; border-radius: 50%; }
+    .pill.active { background: var(--orange); border-color: var(--orange); color: #fff; }
+    .btn-print {
+      background: #fff;
+      color: var(--navy);
+      border: none;
+      padding: 8px 16px;
+      border-radius: 7px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .btn-print:hover { background: var(--orange-tint); color: var(--orange-dark); }
+
+    /* Document Sheet Wrapper */
+    .doc-wrap {
+      max-width: 1280px;
+      margin: 20px auto 44px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      padding: 0 16px;
+    }
+
+    .sheet {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px 22px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+
+    /* Document Header */
+    .doc-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid var(--navy);
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      gap: 12px;
+    }
+    .doc-head-left h1 {
+      font-size: 19px;
+      font-weight: 800;
+      color: var(--navy);
+      letter-spacing: -0.2px;
+    }
+    .doc-head-left p { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+    .doc-meta {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+    .meta-chip {
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--slate);
+      white-space: nowrap;
+    }
+    .meta-chip.accent { background: var(--orange-tint); border-color: #FED7AA; color: var(--orange-dark); }
+
+    /* Legend Bar */
+    .legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 14px;
+      margin-bottom: 12px;
+      font-size: 12px;
+    }
+    .legend-roles { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .r-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #fff;
+      padding: 2px 6px;
+      border-radius: 4px;
+      line-height: 1.25;
+    }
+    .rb-adm { background: var(--c-admin); }
+    .rb-hr  { background: var(--c-hr); }
+    .rb-mgr { background: var(--c-mgr); }
+    .rb-emp { background: var(--c-emp); }
+    .rb-dir { background: var(--c-dir); }
+
+    /* ================= IT TREE SITEMAP (3 COLUMNS) ================= */
+    .tree-root-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .root-node {
+      background: var(--navy);
+      color: #fff;
+      padding: 8px 24px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 14.5px;
+      letter-spacing: 0.2px;
+      border: 2px solid var(--orange);
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .root-node code {
+      background: rgba(255,255,255,0.16);
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-family: Consolas, monospace;
+      color: #FDBA74;
+    }
+    .trunk-v {
+      width: 2px;
+      height: 12px;
+      background: var(--line);
+    }
+
+    /* Bus Container for 3-column Rows */
+    .bus-row {
+      width: 100%;
+      position: relative;
+      padding-top: 12px;
+      margin-bottom: 12px;
+    }
+    .bus-row:last-child { margin-bottom: 0; }
+    .bus-row::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: calc(100% / 6);
+      right: calc(100% / 6);
+      height: 2px;
+      background: var(--line);
+    }
+    .bus-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      align-items: stretch;
+    }
+    @media (max-width: 900px) {
+      .bus-grid { grid-template-columns: 1fr; }
+      .bus-row::before { display: none; }
+    }
+
+    /* Branch Module Column */
+    .branch {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+    .branch::before {
+      content: "";
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      width: 2px;
+      height: 12px;
+      background: var(--line);
+    }
+
+    /* Level 1 Module Node */
+    .l1-box {
+      background: var(--slate);
+      color: #fff;
+      border-radius: 7px;
+      padding: 8px 11px;
+      border-left: 4px solid var(--orange);
+    }
+    .l1-box.sys { background: #334155; border-left-color: #94A3B8; }
+    .l1-box.flow { background: var(--orange-dark); border-left-color: var(--navy); }
+    .l1-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .l1-code {
+      font-family: Consolas, monospace;
+      font-size: 10.5px;
+      font-weight: 700;
+      background: rgba(255,255,255,0.16);
+      padding: 1px 6px;
+      border-radius: 4px;
+      color: #FED7AA;
+    }
+    .l1-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      margin-top: 3px;
+    }
+
+    /* Level 2 Indented Tree List */
+    .l2-tree {
+      position: relative;
+      margin-left: 12px;
+      padding-left: 12px;
+      border-left: 2px solid var(--line);
+      margin-top: 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+    .l2-item {
+      position: relative;
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 9px;
+      transition: opacity 0.15s ease;
+    }
+    .l2-item::before {
+      content: "";
+      position: absolute;
+      left: -13px;
+      top: 14px;
+      width: 11px;
+      height: 2px;
+      background: var(--line);
+    }
+    .l2-item.dimmed { opacity: 0.2; filter: grayscale(0.8); }
+    .l2-top {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+    .l2-id {
+      font-family: Consolas, monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--orange-dark);
+      flex-shrink: 0;
+    }
+    .l2-name {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--navy);
+      flex: 1;
+    }
+    .l2-route {
+      font-family: Consolas, monospace;
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+      overflow-wrap: anywhere;
+    }
+    .l2-roles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 5px;
+    }
+
+    /* Cross-module Flow Card */
+    .flow-card {
+      background: var(--orange-tint);
+      border: 1px solid #FED7AA;
+      border-radius: 7px;
+      padding: 8px 10px;
+      margin-top: 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+      font-size: 12px;
+    }
+    .flow-step {
+      background: #fff;
+      border: 1px solid #FDBA74;
+      border-radius: 5px;
+      padding: 6px 8px;
+    }
+    .flow-step strong { color: var(--orange-dark); display: block; font-size: 12px; margin-bottom: 1px; }
+
+    /* ================= RBAC ARCHITECTURE & MATRIX ================= */
+    .rbac-section-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--navy);
+      margin: 14px 0 8px;
+      padding-left: 10px;
+      border-left: 4px solid var(--orange);
+    }
+    .rbac-arch {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 900px) { .rbac-arch { grid-template-columns: 1fr; } }
+    .arch-card {
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      border-left: 3.5px solid var(--orange);
+      border-radius: 7px;
+      padding: 9px 12px;
+      font-size: 12px;
+    }
+    .arch-card strong { display: block; color: var(--navy); font-size: 12.5px; margin-bottom: 3px; }
+
+    .crud-legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--navy);
+      color: #E2E8F0;
+      padding: 8px 14px;
+      border-radius: 7px;
+      font-size: 12px;
+      margin-bottom: 12px;
+    }
+    .crud-legend strong { color: #FDBA74; }
+
+    .matrix-wrap {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 12px;
+    }
+    th, td {
+      padding: 7px 9px;
+      border-bottom: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      text-align: left;
+      vertical-align: middle;
+      overflow-wrap: anywhere;
+    }
+    th:last-child, td:last-child { border-right: none; }
+    tr:last-child td { border-bottom: none; }
+    th {
+      background: #F1F5F9;
+      color: var(--navy);
+      font-weight: 700;
+      font-size: 12px;
+    }
+    tr:nth-child(even) td { background: #FAFCFF; }
+
+    .col-mod { width: 20%; }
+    .col-role { width: 16%; }
+
+    .p-tag {
+      display: inline-block;
+      font-family: Consolas, monospace;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      margin-bottom: 2px;
+    }
+    .pt-all { background: #FFEDD5; color: #9A3412; }
+    .pt-team { background: #E0F2FE; color: #075985; }
+    .pt-self { background: #DCFCE7; color: #166534; }
+    .pt-read { background: #E2E8F0; color: #1E293B; }
+    .pt-adm { background: #EDE9FE; color: #5B21B6; }
+    .pt-none { background: #F1F5F9; color: #64748B; }
+    .p-note { display: block; font-size: 11px; color: var(--muted); line-height: 1.3; }
+
+    /* PRINT: 3 READABLE A4 LANDSCAPE PAGES AT 100% FONT CLARITY */
+    @media print {
+      @page { size: A4 landscape; margin: 7mm; }
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      body { background: #fff; font-size: 12px; }
+      .toolbar { display: none !important; }
+      .doc-wrap { max-width: 100%; margin: 0; padding: 0; gap: 0; }
+      .sheet {
+        box-shadow: none;
+        border: none;
+        padding: 4px 6px;
+        border-radius: 0;
+      }
+      .doc-head { padding-bottom: 7px; margin-bottom: 8px; }
+      .doc-head-left h1 { font-size: 16.5px; }
+      .doc-head-left p { font-size: 11.5px; }
+      .legend-bar { padding: 5px 10px; margin-bottom: 8px; font-size: 11px; }
+      .root-node { padding: 6px 18px; font-size: 13px; }
+      .trunk-v { height: 9px; }
+      .bus-row { padding-top: 9px; margin-bottom: 9px; }
+      .bus-row::before { display: block !important; }
+      .bus-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 10px !important; }
+      .branch::before { top: -9px; height: 9px; }
+      .l1-box { padding: 6px 9px; }
+      .l1-title { font-size: 12.5px; }
+      .l2-tree { margin-top: 5px; gap: 4px; }
+      .l2-item { padding: 4px 7px; }
+      .l2-id { font-size: 10px; }
+      .l2-name { font-size: 11.5px; }
+      .l2-route { font-size: 10px; }
+      .r-badge { font-size: 9.5px; padding: 1px 5px; }
+      .flow-card { padding: 6px 8px; gap: 5px; font-size: 11px; }
+      .flow-step { padding: 4px 6px; }
+      .flow-step strong { font-size: 11px; }
+      .rbac-arch { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 10px !important; }
+      .arch-card { padding: 7px 10px; font-size: 11px; }
+      .arch-card strong { font-size: 11.5px; }
+      .crud-legend { padding: 6px 10px; font-size: 11px; margin-bottom: 8px; }
+      table { font-size: 11px; }
+      th, td { padding: 5.5px 7px; }
+      .p-tag { font-size: 10px; padding: 1px 5px; }
+      .p-note { font-size: 10px; }
+      .page-break { break-before: page; }
+      .l2-item.dimmed { opacity: 1; filter: none; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Interactive Toolbar -->
+  <div class="toolbar">
+    <div class="toolbar-left" id="roleFilter">
+      <span class="toolbar-title">Lọc nhanh theo Vai trò:</span>
+      <button class="pill active" data-role="all"><span class="dot" style="background:#fff"></span>Tất cả (5 Roles)</button>
+      <button class="pill" data-role="ADM"><span class="dot" style="background:var(--c-admin)"></span>ADM · Admin</button>
+      <button class="pill" data-role="HR"><span class="dot" style="background:var(--c-hr)"></span>HR · Nhân sự/C&B</button>
+      <button class="pill" data-role="MGR"><span class="dot" style="background:var(--c-mgr)"></span>MGR · Quản lý</button>
+      <button class="pill" data-role="EMP"><span class="dot" style="background:var(--c-emp)"></span>EMP · Nhân viên</button>
+      <button class="pill" data-role="DIR"><span class="dot" style="background:var(--c-dir)"></span>DIR · Lãnh đạo</button>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <a class="btn-print" href="index.html" style="text-decoration:none;background:#F25C05;color:#fff;">← Page Template (M03-03)</a>
+      <button class="btn-print" onclick="window.print()">In / Xuất PDF</button>
+    </div>
+  </div>
+
+  <div class="doc-wrap">
+    <!-- ==================== PAGE 1: SITEMAP PHẦN 1 (CORE + M01..M05) ==================== -->
+    <section class="sheet">
+      <div class="doc-head">
+        <div class="doc-head-left">
+          <h1>KIẾN TRÚC SITEMAP WEBAPP HRM — THAM CHIẾU 1OFFICE (1HRM)</h1>
+          <p>Phần 1/2 · Sơ đồ cây cấu trúc thông tin (IA): Nền tảng chung, Tuyển dụng, Nhân sự, Chấm công, Tiền lương & Bảo hiểm</p>
+        </div>
+        <div class="doc-meta">
+          <span class="meta-chip accent">Trang 1 / 3</span>
+          <span class="meta-chip">11 Modules · 29 Screens</span>
+          <span class="meta-chip">5 Roles (RBAC)</span>
+        </div>
+      </div>
+
+      <div class="legend-bar">
+        <div class="legend-roles">
+          <strong>Vai trò (Roles):</strong>
+          <span><span class="r-badge rb-adm">ADM</span> System Admin</span>
+          <span><span class="r-badge rb-hr">HR</span> Nhân sự & C&B</span>
+          <span><span class="r-badge rb-mgr">MGR</span> Quản lý (Team)</span>
+          <span><span class="r-badge rb-emp">EMP</span> Nhân viên (Self)</span>
+          <span><span class="r-badge rb-dir">DIR</span> Ban Lãnh đạo</span>
+        </div>
+        <div><strong>Quy ước:</strong> <code>Mxx-yy</code> Mã màn hình · <code>/hrm/...</code> Đường dẫn URL</div>
+      </div>
+
+      <div class="tree-root-wrap">
+        <div class="root-node">
+          <span>[L0] WEBAPP 1OFFICE — PHÂN HỆ 1HRM</span>
+          <code>/hrm</code>
+        </div>
+        <div class="trunk-v"></div>
+
+        <!-- ROW 1: M00, M01, M02 -->
+        <div class="bus-row">
+          <div class="bus-grid">
+            <!-- M00 -->
+            <div class="branch">
+              <div class="l1-box sys">
+                <div class="l1-top"><span class="l1-code">M00 · CORE SHELL</span><span class="r-badge rb-dir">ALL ROLES</span></div>
+                <div class="l1-title">Xác thực & Không gian chung</div>
+              </div>
+              <div class="l2-tree">
+                <div class="l2-item" data-roles="ADM,HR,MGR,EMP,DIR">
+                  <div class="l2-top"><span class="l2-id">M00-01</span><span class="l2-name">Đăng nhập / SSO / Bảo mật 2FA</span></div>
+                  <div class="l2-route">/login, /forgot-password</div>
+                  <div class="l2-roles"><span class="r-badge rb-adm">ADM</span><span class="r-badge rb-hr">HR</span><span class="r-badge rb-mgr">MGR</span><span class="r-badge rb-emp">EMP</span><span class="r-badge rb-dir">DIR</span></div>
+                </div>
+                <div class="l2-item" data-roles="ADM,HR,MGR,EMP,DIR">
+                  <div class="l2-top"><span class="l2-id">M00-02</span><span class="l2-name">Dashboard Tổng quan (theo Role)</span></div>
+                  <div class="l2-route">/hrm/dashboard</div>
+                  <div class="l2-roles"><span class="r-badge rb-adm">ADM</span><span class="r-badge rb-hr">HR</span><span class="r-badge rb-mgr">MGR</span><span class="r-badge rb-emp">EMP</span><span class="r-badge rb-dir">DIR</span></div>
+                </div>
+                <div class="l2-item" data-roles="ADM,HR,MGR,EMP,DIR">
+                  <div class="l2-top"><span class="l2-id">M00-03</span><span class="l2-name">Trung tâm Thông báo & Duyệt nhanh</span></div>
+                  <div class="l2-route">/notifications, /approvals-inbox</div>
+                  <div class="l2-roles"><span class="r-badge rb-adm">ADM</span><span class="r-badge rb-hr">HR</span><span class="r-badge rb-mgr">MGR</span><span class="r-badge rb-emp">EMP</span><span class="r-badge rb-dir">DIR</span></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- M01 -->
+            <div class="branch">
+              <div class="l1-box">
+                <div class="l1-top"><span class="l1-code">M01 · 1HRM</span><span class="r-badge rb-hr">RECRUITMENT</span></div>
+                <div class="l1-title">1. Tuyển dụng</div>
+              </div>
+              <div class="l2-tree">
+                <div class="l2-item" data-roles="HR,MGR,DIR">
+                  <div class="l2-top"><span class="l2-id">M01-01</span><span class="l2-name">Định biên & Đề xuất tuyển dụng</span></div>
+                  <div class="l2-route">/hrm/recruitment/requests</div>
+                  <div class="l2-roles"><span class="r-badge rb-hr">HR: Xử lý</span><span class="r-badge rb-mgr">MGR: Đề xuất</span><span class="r-badge rb-dir">DIR: Duyệt</span></div>
+                </div>
+                <div class="l2-item" data-roles="HR">
+                  <div class="l2-top"><span class="l2-id">M01-02</span><span class="l2-name">Chiến dịch & Tin tuyển dụng đa kênh</span></div>
+                  <div class="l2-route">/hrm/recruitment/campaigns</div>
+                  <div class="l2-roles"><span class="r-badge rb-hr">HR: Full CRUD</span></div>
+                </div>
+                <div class="l2-item" data-roles="HR,MGR">
+                  <div class="l2-top"><span class="l2-id">M01-03</span><span class="l2-name">Kho Hồ sơ ứng viên (CV) & Sàng lọc AI</span></div>
+                  <div class="l2-route">/hrm/recruitment/candidates</div>
+                  <div class="l2-roles"><span class="r-badge rb-hr">HR: Full CRUD</span><span class="r-badge rb-mgr">MGR: Xem CV Team</span></div>
+                </div>
+                <div class="l2-item" data-roles="HR,MGR">
+                  <div class="l2-top"><span class="l2-id">M01-04</span><span class="l2-name">Lịch phỏng vấn, Đánh giá & Gửi Offer</span></div>
+                  <div class="l2-route">/hrm/recruitment/interviews</div>
+                  <div class="l2-roles"><span class="r-badge rb-hr">HR: Full CRUD</span><span class="r-badge rb-mgr">MGR: Chấm PV</span></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- M02 -->
+            <div class="branch">
+              <div class="l1-box">
+                <div class="l1-top"><span class="l1-code">M02 · 1HRM</span><span class="r-badge rb-hr">CORE HR</span></div>
+                <div class="l1-title">2. Thông tin nhân sự</div>
+              </div>
+              <div class="l2-tree">
+                <div class="l2-item" data-roles="HR,MGR,EMP,DIR">
+                  <div class="l2-top"><span class="l2-id">M02-01</span><span class="l2-name">Hồ sơ nhân sự & Import Excel</span></div>
+                  <div class="l2-route">/hrm/employees, /hrm/employees/:id</div>
+                  <div class="l2-roles"><span class="r-badge rb-hr">HR: All</span><span class="r-badge rb-mgr">MGR: Team</span><span class="r-badge rb-emp">EMP: Self</span><span class="r-badge rb-dir">DIR</span></div>
+                </div>
+                <div class="l2-item" data-roles="HR,EMP">
+                  <div class="l2-top"><span class="l2-id">M02-02</span><span class="l2-name">Hợp đồng lao động & Ký số</span></div>
+                  <div class="l2-route">/hrm/contracts</div>
+                  <div class="l2-roles"><span class="r-badge rb-hr">HR: All CRUD</span><span class="r-badge rb-emp">EMP: Self Read</span></div>
+                </div>
+                <div class="l2-item" data-roles="HR,EMP">
+                  <div class="l2-top"><span class="l2-id">M02-03</span><span class="l2-name">Quyết định nhân sự (Bổ nhiệm/Kỷ luật)</span></div>
+                  <div class="l2-route">/hrm/decisions</div>
+                  <div class="l2-roles"><span class="r-badge rb-hr">HR: All CRUD</span><span class="r-badge rb-emp">EMP: Self Read</span></div>
+                </div>
+                <div class="l2-item" data-roles="ADM,HR,MGR,DIR">
+                  <div class="l2-top"><span class="l2-id">M02-04</span><span class="l2-name">Sơ đồ tổ chức (Phòng ban & Chức vụ)</span></div>
+                  <div class="l2-route">/hrm/org-chart</div>
+                  <div class="l2-roles"><span class="r-badge rb-adm">ADM: Setup</span><span class="r-badge rb-hr">HR</span><span class="r-badge rb-mgr">MGR</span><span class="r-badge rb-dir">DIR</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ROW 2: M03, M04, M05 -->
+        <div class="bus-row">
+          <div class="bus-grid">
+            <!-- M03 -->
+            <div class="branch">
+              <div class="l1-box">
+                <div class="l1-top"><span class="l1-code">M03 · 1HRM</span><span class="r-badge rb-mgr">ATTENDANCE</span></div>
+                <div class="l1-title">3. Quản lý chấm công</div>
+              </div>
+              <div class="l2-tree">
+                <div class="l2-item" data-roles="HR,MGR,EMP,DIR">
+                  <div class="l2-top"><span class="l2-id">M03-01</span><span class="l2-name">Bảng chấm công (Máy CC / FaceID / GPS)</span></div>
+                  <div class="l2-route">/hrm/attendance/timesheets</div>
+                  <div class="l2-roles"><span class="r-badge rb-hr">HR: All + Chốt</span><span class="r-badge rb-mgr">MGR: Team</span><span class="r-badge rb-emp">EMP: Self</span><span class="r-badge rb-dir">DIR</span></div>
+                </div>
+                <div class="l2-item" data-roles="HR,MGR,EMP">
+                  <div class="l2-top"><span class="l2-id">M03-02</span><span class="l2-name">Quản lý Ca làm việc & Phân ca</span></div>
+                  <div class="l2-route">/hrm/attendance/shifts</div>
+                  <div class="l2-roles"><span class="r-badge rb-hr">HR: Cấu hình</span><span class="r-badge rb-mgr">MGR: Xếp ca Team</span><span class="r-badge rb-emp">EMP: Lịch</span></div>
+                </div>
+                <div class="l2-item" data-roles="HR,MGR,EMP">
+                  <div class="l2-top"><span class="l2-id">M03-03</span><span class="l2-name">Đơn từ (Phép, OT, Nghỉ bù, Giải trình)</span></div>
+                  <div class="l2-route">/hrm/attendance/requests</div>
+                  <div class="l2-roles"><span class="r-badge rb-emp">EMP: Tạo/Hủy</span><span class="r-badge rb-mgr">MGR: Duyệt Team</span><span class="r-badge rb-hr">HR: All</span></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- M04 -->
+            <div class="branch">
+              <div class="l1-box">
+                <div class="l1-top"><span class="l1-code">M04 · 1HRM</span><span class="r-badge rb-hr">PAYROLL</span></div>
+                <div class="l1-title">4. Quản lý tiền lương</div>
+              </div>
+              <div class="l2-tree">
+                <div class="l2-item" data-roles="HR">
+                  <div class="l2-top"><span class="l2-id">M04-01</span><span class="l2-name">Công thức lương, Phụ cấp & Thuế TNCN</span></div>
+                  <div class="l2-route">/hrm/payroll/formulas</div>
+                  <div class="l2-roles"><span class="r-badge rb-hr">HR / C&B Only</span></div>
+                </div>
+                <div class="l2-item" data-roles="HR,DIR">
+                  <div class="l2-top"><span class="l2-id">M04-02</span><span class="l2-name">Bảng lương tháng & Chi trả ngân hàng</span></div>
+                  <div class="l2-route">/hrm/payroll/sheets</div>
+                  <div class="l2-roles"><span class="r-badge rb-hr">HR / C&B: Tính & Chi</span><span class="r-badge rb-dir">DIR: Duyệt chi</span></div>
+                </div>
+                <div class="l2-item" data-roles="EMP,HR">
+                  <div class="l2-top"><span class="l2-id">M04-03</span><span class="l2-name">Phiếu lương cá nhân</span></div>
+                  <div class="l2-route">/hrm/payroll/my-payslips</div>
+                  <div class="l2-roles"><span class="r-badge rb-emp">EMP: Self Read</span><span class="r-badge rb-hr">HR: Tra soát</span></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- M05 -->
+            <div class="branch">
+              <div class="l1-box">
+                <div class="l1-top"><span class="l1-code">M05 · 1HRM</span><span class="r-badge rb-hr">BHXH</span></div>
+                <div class="l1-title">5. Kê khai bảo hiểm IVAN</div>
+              </div>
+              <div class="l2-tree">
+                <div class="l2-item" data-roles="HR,EMP">
+                  <div class="l2-top"><span class="l2-id">M05-01</span><span class="l2-name">Hồ sơ tham gia BHXH, BHYT, BHTN</span></div>
+                  <div class="l2-route">/hrm/insurance/profiles</div>
+                  <div class="l2-roles"><span class="r-badge rb-hr">HR / C&B: All CRUD</span><span class="r-badge rb-emp">EMP: Self Read</span></div>
+                </div>
+                <div class="l2-item" data-roles="HR">
+                  <div class="l2-top"><span class="l2-id">M05-02</span><span class="l2-name">Lập & Nộp hồ sơ BHXH điện tử (IVAN)</span></div>
+                  <div class="l2-route">/hrm/insurance/ivan</div>
+                  <div class="l2-roles"><span class="r-badge rb-hr">HR / C&B Only</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 2: SITEMAP PHẦN 2 (M06..M10 + DATA FLOW + 3-LAYER RBAC) ==================== -->
+    <section class="sheet page-break">
+      <div class="doc-head">
+        <div class="doc-head-left">
+          <h1>KIẾN TRÚC SITEMAP WEBAPP HRM — THAM CHIẾU 1OFFICE (1HRM)</h1>
+          <p>Phần 2/2 · Đánh giá, KPI, OKR, Đào tạo, Quản trị RBAC, Luồng liên thông dữ liệu & Mô hình phân quyền 3 lớp</p>
+        </div>
+        <div class="doc-meta">
+          <span class="meta-chip accent">Trang 2 / 3</span>
+          <span class="meta-chip">Nhánh Phát triển & Quản trị</span>
+        </div>
+      </div>
+
+      <div class="tree-root-wrap">
+        <!-- ROW 3: M06, M07, M08 -->
+        <div class="bus-row">
+          <div class="bus-grid">
+            <!-- M06 -->
+            <div class="branch">
+              <div class="l1-box">
+                <div class="l1-top"><span class="l1-code">M06 · 1HRM</span><span class="r-badge rb-mgr">APPRAISAL</span></div>
+                <div class="l1-title">6. Đánh giá nhân sự</div>
+              </div>
+              <div class="l2-tree">
+                <div class="l2-item" data-roles="HR">
+                  <div class="l2-top"><span class="l2-id">M06-01</span><span class="l2-name">Thiết lập Kỳ đánh giá & Bộ tiêu chí</span></div>
+                  <div class="l2-route">/hrm/appraisal/cycles</div>
+                  <div class="l2-roles"><span class="r-badge rb-hr">HR: Full CRUD</span></div>
+                </div>
+                <div class="l2-item" data-roles="HR,MGR,EMP,DIR">
+                  <div class="l2-top"><span class="l2-id">M06-02</span><span class="l2-name">Thực hiện & Tổng hợp Đánh giá định kỳ</span></div>
+                  <div class="l2-route">/hrm/appraisal/reviews</div>
+                  <div class="l2-roles"><span class="r-badge rb-emp">EMP: Tự ĐG</span><span class="r-badge rb-mgr">MGR: Team</span><span class="r-badge rb-hr">HR</span><span class="r-badge rb-dir">DIR</span></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- M07 -->
+            <div class="branch">
+              <div class="l1-box">
+                <div class="l1-top"><span class="l1-code">M07 · 1HRM</span><span class="r-badge rb-mgr">KPI</span></div>
+                <div class="l1-title">7. Hiệu suất làm việc KPI</div>
+              </div>
+              <div class="l2-tree">
+                <div class="l2-item" data-roles="HR,MGR">
+                  <div class="l2-top"><span class="l2-id">M07-01</span><span class="l2-name">Thư viện chỉ tiêu KPI theo vị trí</span></div>
+                  <div class="l2-route">/hrm/kpi/library</div>
+                  <div class="l2-roles"><span class="r-badge rb-hr">HR: Full CRUD</span><span class="r-badge rb-mgr">MGR: Đề xuất</span></div>
+                </div>
+                <div class="l2-item" data-roles="HR,MGR,EMP,DIR">
+                  <div class="l2-top"><span class="l2-id">M07-02</span><span class="l2-name">Giao, Theo dõi & Chấm điểm KPI</span></div>
+                  <div class="l2-route">/hrm/kpi/tracking</div>
+                  <div class="l2-roles"><span class="r-badge rb-mgr">MGR: Team</span><span class="r-badge rb-emp">EMP: Self</span><span class="r-badge rb-hr">HR</span><span class="r-badge rb-dir">DIR</span></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- M08 -->
+            <div class="branch">
+              <div class="l1-box">
+                <div class="l1-top"><span class="l1-code">M08 · 1HRM</span><span class="r-badge rb-dir">OKR</span></div>
+                <div class="l1-title">8. Quản trị mục tiêu OKR</div>
+              </div>
+              <div class="l2-tree">
+                <div class="l2-item" data-roles="DIR,MGR,EMP,HR">
+                  <div class="l2-top"><span class="l2-id">M08-01</span><span class="l2-name">Cây mục tiêu OKR (Cty → Phòng → Cá nhân)</span></div>
+                  <div class="l2-route">/hrm/okr/tree</div>
+                  <div class="l2-roles"><span class="r-badge rb-dir">DIR: Cty</span><span class="r-badge rb-mgr">MGR: Phòng</span><span class="r-badge rb-emp">EMP: Self</span><span class="r-badge rb-hr">HR</span></div>
+                </div>
+                <div class="l2-item" data-roles="DIR,MGR,EMP,HR">
+                  <div class="l2-top"><span class="l2-id">M08-02</span><span class="l2-name">Check-in tiến độ & Chu kỳ OKR</span></div>
+                  <div class="l2-route">/hrm/okr/check-ins</div>
+                  <div class="l2-roles"><span class="r-badge rb-dir">DIR</span><span class="r-badge rb-mgr">MGR</span><span class="r-badge rb-emp">EMP</span><span class="r-badge rb-hr">HR</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ROW 4: M09, M10, CROSS-MODULE DATA FLOW -->
+        <div class="bus-row">
+          <div class="bus-grid">
+            <!-- M09 -->
+            <div class="branch">
+              <div class="l1-box">
+                <div class="l1-top"><span class="l1-code">M09 · 1HRM</span><span class="r-badge rb-hr">TRAINING</span></div>
+                <div class="l1-title">9. Quản lý đào tạo</div>
+              </div>
+              <div class="l2-tree">
+                <div class="l2-item" data-roles="HR,MGR">
+                  <div class="l2-top"><span class="l2-id">M09-01</span><span class="l2-name">Kế hoạch & Khóa đào tạo nội bộ</span></div>
+                  <div class="l2-route">/hrm/training/courses</div>
+                  <div class="l2-roles"><span class="r-badge rb-hr">HR: Full CRUD</span><span class="r-badge rb-mgr">MGR: Đề xuất Team</span></div>
+                </div>
+                <div class="l2-item" data-roles="HR,EMP,DIR">
+                  <div class="l2-top"><span class="l2-id">M09-02</span><span class="l2-name">Lớp học, Học viên & Đánh giá</span></div>
+                  <div class="l2-route">/hrm/training/sessions</div>
+                  <div class="l2-roles"><span class="r-badge rb-emp">EMP: Học & ĐG</span><span class="r-badge rb-hr">HR</span><span class="r-badge rb-dir">DIR: Báo cáo</span></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- M10 -->
+            <div class="branch">
+              <div class="l1-box sys">
+                <div class="l1-top"><span class="l1-code">M10 · SYSTEM ADMIN</span><span class="r-badge rb-adm">RBAC</span></div>
+                <div class="l1-title">10. Cài đặt hệ thống & Phân quyền</div>
+              </div>
+              <div class="l2-tree">
+                <div class="l2-item" data-roles="ADM">
+                  <div class="l2-top"><span class="l2-id">M10-01</span><span class="l2-name">Quản lý Nhóm người dùng (RBAC)</span></div>
+                  <div class="l2-route">/settings/system/user-groups</div>
+                  <div class="l2-roles"><span class="r-badge rb-adm">ADM Only</span></div>
+                </div>
+                <div class="l2-item" data-roles="ADM">
+                  <div class="l2-top"><span class="l2-id">M10-02</span><span class="l2-name">Kích hoạt User & Bảo mật (2FA/SSO)</span></div>
+                  <div class="l2-route">/settings/system/accounts</div>
+                  <div class="l2-roles"><span class="r-badge rb-adm">ADM Only</span></div>
+                </div>
+                <div class="l2-item" data-roles="ADM,HR">
+                  <div class="l2-top"><span class="l2-id">M10-03</span><span class="l2-name">Quy trình phê duyệt động (Workflow)</span></div>
+                  <div class="l2-route">/settings/hrm/workflows</div>
+                  <div class="l2-roles"><span class="r-badge rb-adm">ADM: Toàn quyền</span><span class="r-badge rb-hr">HR: Quy trình HR</span></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Cross-Module Data Flow -->
+            <div class="branch">
+              <div class="l1-box flow">
+                <div class="l1-top"><span class="l1-code">INTEGRATION FLOW</span><span class="r-badge rb-dir">DATA SYNC</span></div>
+                <div class="l1-title">Luồng liên thông dữ liệu 1HRM</div>
+              </div>
+              <div class="flow-card">
+                <div class="flow-step">
+                  <strong>1. M01 Tuyển dụng → M02 Hồ sơ</strong>
+                  Ứng viên trúng tuyển chuyển tự động thành Hồ sơ nhân sự & Hợp đồng lao động.
+                </div>
+                <div class="flow-step">
+                  <strong>2. M03 Công & Đơn → M04 Tiền lương</strong>
+                  Dữ liệu máy chấm công/GPS và đơn phép/OT đã duyệt tự động đổ vào Bảng lương.
+                </div>
+                <div class="flow-step">
+                  <strong>3. M06/07/08 → M04 & M09</strong>
+                  Kết quả Đánh giá/KPI/OKR liên thông tính thưởng (M04) và lập kế hoạch đào tạo (M09).
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="rbac-section-title">Kiến trúc Phân quyền 3 lớp của 1Office (Nền tảng cho Ma trận RBAC tại Trang 3)</div>
+      <div class="rbac-arch">
+        <div class="arch-card">
+          <strong>Lớp 1 · Phân quyền theo Sơ đồ tổ chức</strong>
+          Giới hạn phạm vi dữ liệu nhìn thấy theo cây phòng ban: <b>ALL</b> (Toàn công ty), <b>TEAM</b> (Phòng ban trực thuộc), <b>SELF</b> (Chỉ cá nhân).
+        </div>
+        <div class="arch-card">
+          <strong>Lớp 2 · Nhóm người dùng (User Groups)</strong>
+          Cấu hình tại <i>Cài đặt → Hệ thống → Nhóm người dùng</i> để gán quyền <b>CRUDX</b> (Xem, Thêm, Sửa, Xóa, Export) theo từng phân hệ 1HRM.
+        </div>
+        <div class="arch-card">
+          <strong>Lớp 3 · Quy trình phê duyệt động (Workflow)</strong>
+          Tách biệt quyền khởi tạo và quyền phê duyệt (Đơn từ, Đề xuất tuyển dụng, Bảng lương) theo cấp quản lý trực tiếp.
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 3: RBAC PERMISSION MATRIX ==================== -->
+    <section class="sheet page-break">
+      <div class="doc-head">
+        <div class="doc-head-left">
+          <h1>MA TRẬN PHÂN QUYỀN TRUY CẬP (RBAC MATRIX) — 1OFFICE (1HRM)</h1>
+          <p>Đặc tả chi tiết phạm vi dữ liệu (Data Scope) và quyền thao tác (Actions) cho 5 vai trò trên toàn bộ 11 nhóm chức năng</p>
+        </div>
+        <div class="doc-meta">
+          <span class="meta-chip accent">Trang 3 / 3</span>
+          <span class="meta-chip">Scope × CRUDX Matrix</span>
+        </div>
+      </div>
+
+      <div class="crud-legend">
+        <div><strong>Quyền thao tác (Actions):</strong> <b>C</b> = Create (Tạo) · <b>R</b> = Read (Xem) · <b>U</b> = Update (Sửa) · <b>D</b> = Delete (Xóa) · <b>A</b> = Approve (Duyệt) · <b>X</b> = Export/Import</div>
+        <div><strong>Phạm vi (Scope):</strong> <b>ALL</b> (Toàn công ty) · <b>TEAM</b> (Phòng ban) · <b>SELF</b> (Cá nhân) · <b>—</b> (Không truy cập)</div>
+      </div>
+
+      <div class="matrix-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="col-mod">Phân hệ / Module (1HRM)</th>
+              <th class="col-role">ADM · System Admin</th>
+              <th class="col-role">HR · Nhân sự & C&B</th>
+              <th class="col-role">MGR · Quản lý trực tiếp</th>
+              <th class="col-role">EMP · Nhân viên (ESS)</th>
+              <th class="col-role">DIR · Ban Lãnh đạo</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>M00. Xác thực & Dashboard</strong><br><span class="p-note">/login, /hrm/dashboard</span></td>
+              <td><span class="p-tag pt-adm">ALL · R</span><span class="p-note">Log truy cập & trạng thái hệ thống</span></td>
+              <td><span class="p-tag pt-all">ALL · R</span><span class="p-note">Widget nhân sự, công, lương</span></td>
+              <td><span class="p-tag pt-team">TEAM · R</span><span class="p-note">Widget duyệt đơn & KPI nhóm</span></td>
+              <td><span class="p-tag pt-self">SELF · R</span><span class="p-note">Widget công, phép, mục tiêu</span></td>
+              <td><span class="p-tag pt-read">ALL · R</span><span class="p-note">Dashboard điều hành Real-time</span></td>
+            </tr>
+            <tr>
+              <td><strong>M01. Tuyển dụng</strong><br><span class="p-note">Định biên, Chiến dịch, CV AI, Offer</span></td>
+              <td><span class="p-tag pt-none">— Không truy cập</span></td>
+              <td><span class="p-tag pt-all">ALL · CRUDX</span><span class="p-note">Toàn quy trình tuyển dụng & Offer</span></td>
+              <td><span class="p-tag pt-team">TEAM · C / R / A</span><span class="p-note">Đề xuất tuyển & chấm phỏng vấn</span></td>
+              <td><span class="p-tag pt-none">— Không truy cập</span></td>
+              <td><span class="p-tag pt-read">ALL · R / A</span><span class="p-note">Duyệt định biên tuyển dụng</span></td>
+            </tr>
+            <tr>
+              <td><strong>M02. Thông tin nhân sự</strong><br><span class="p-note">Hồ sơ, Hợp đồng, Quyết định, Sơ đồ TC</span></td>
+              <td><span class="p-tag pt-adm">ALL · Sơ đồ TC / User</span><span class="p-note">Không xem chi tiết lương/HĐ</span></td>
+              <td><span class="p-tag pt-all">ALL · CRUDX</span><span class="p-note">Hồ sơ, HĐ ký số, Import Excel</span></td>
+              <td><span class="p-tag pt-team">TEAM · R</span><span class="p-note">Xem hồ sơ nhân sự phòng ban</span></td>
+              <td><span class="p-tag pt-self">SELF · R / U*</span><span class="p-note">Xem HĐ mình, sửa thông tin cơ bản</span></td>
+              <td><span class="p-tag pt-read">ALL · R</span><span class="p-note">Xem cơ cấu & hồ sơ toàn Cty</span></td>
+            </tr>
+            <tr>
+              <td><strong>M03. Quản lý chấm công</strong><br><span class="p-note">Bảng công, Ca làm, Đơn từ</span></td>
+              <td><span class="p-tag pt-adm">ALL · Rule hệ thống</span><span class="p-note">Thiết lập kết nối máy CC/GPS</span></td>
+              <td><span class="p-tag pt-all">ALL · CRUDX</span><span class="p-note">Cấu hình ca, đối soát & chốt công</span></td>
+              <td><span class="p-tag pt-team">TEAM · R / U / A</span><span class="p-note">Xếp ca & duyệt đơn phép/OT</span></td>
+              <td><span class="p-tag pt-self">SELF · C / R / D*</span><span class="p-note">Chấm công, tạo & hủy đơn chờ</span></td>
+              <td><span class="p-tag pt-read">ALL · R</span><span class="p-note">Xem báo cáo chuyên cần & OT</span></td>
+            </tr>
+            <tr>
+              <td><strong>M04. Quản lý tiền lương</strong><br><span class="p-note">Công thức, Bảng lương, Phiếu lương</span></td>
+              <td><span class="p-tag pt-none">— Bảo mật thu nhập</span></td>
+              <td><span class="p-tag pt-all">ALL · CRUDX</span><span class="p-note">Công thức, tính & chi trả lương</span></td>
+              <td><span class="p-tag pt-none">— Bảo mật thu nhập</span></td>
+              <td><span class="p-tag pt-self">SELF · R</span><span class="p-note">Chỉ xem phiếu lương cá nhân</span></td>
+              <td><span class="p-tag pt-read">ALL · R / A</span><span class="p-note">Xem tổng quỹ lương & duyệt chi</span></td>
+            </tr>
+            <tr>
+              <td><strong>M05. Kê khai bảo hiểm IVAN</strong><br><span class="p-note">Hồ sơ BHXH/YT/TN & Nộp IVAN</span></td>
+              <td><span class="p-tag pt-none">— Không truy cập</span></td>
+              <td><span class="p-tag pt-all">ALL · CRUDX</span><span class="p-note">Quản lý hồ sơ & nộp BHXH điện tử</span></td>
+              <td><span class="p-tag pt-none">— Không truy cập</span></td>
+              <td><span class="p-tag pt-self">SELF · R</span><span class="p-note">Xem quá trình tham gia BH mình</span></td>
+              <td><span class="p-tag pt-read">ALL · R</span><span class="p-note">Xem báo cáo chi phí bảo hiểm</span></td>
+            </tr>
+            <tr>
+              <td><strong>M06. Đánh giá nhân sự</strong><br><span class="p-note">Kỳ đánh giá & Đánh giá định kỳ</span></td>
+              <td><span class="p-tag pt-none">— Không truy cập</span></td>
+              <td><span class="p-tag pt-all">ALL · CRUDX</span><span class="p-note">Mở kỳ đánh giá & tổng hợp kết quả</span></td>
+              <td><span class="p-tag pt-team">TEAM · R / U / A</span><span class="p-note">Đánh giá nhân sự thuộc team</span></td>
+              <td><span class="p-tag pt-self">SELF · C / R / U</span><span class="p-note">Thực hiện tự đánh giá theo kỳ</span></td>
+              <td><span class="p-tag pt-read">ALL · R</span><span class="p-note">Xem kết quả đánh giá toàn Cty</span></td>
+            </tr>
+            <tr>
+              <td><strong>M07. Hiệu suất làm việc KPI</strong><br><span class="p-note">Thư viện chỉ tiêu & Giao/Chấm KPI</span></td>
+              <td><span class="p-tag pt-none">— Không truy cập</span></td>
+              <td><span class="p-tag pt-all">ALL · CRUDX</span><span class="p-note">Quản trị thư viện chỉ tiêu KPI</span></td>
+              <td><span class="p-tag pt-team">TEAM · CRU / A</span><span class="p-note">Giao & chấm điểm KPI đội ngũ</span></td>
+              <td><span class="p-tag pt-self">SELF · R / U</span><span class="p-note">Cập nhật kết quả KPI cá nhân</span></td>
+              <td><span class="p-tag pt-read">ALL · R</span><span class="p-note">Theo dõi hiệu suất các phòng</span></td>
+            </tr>
+            <tr>
+              <td><strong>M08. Quản trị mục tiêu OKR</strong><br><span class="p-note">Cây OKR & Check-in tiến độ</span></td>
+              <td><span class="p-tag pt-none">— Không truy cập</span></td>
+              <td><span class="p-tag pt-all">ALL · R</span><span class="p-note">Theo dõi chu kỳ OKR toàn công ty</span></td>
+              <td><span class="p-tag pt-team">TEAM · CRUD</span><span class="p-note">Quản lý & check-in OKR phòng</span></td>
+              <td><span class="p-tag pt-self">SELF · CRU</span><span class="p-note">Tạo & check-in OKR cá nhân</span></td>
+              <td><span class="p-tag pt-all">ALL · CRUD</span><span class="p-note">Thiết lập OKR cấp công ty</span></td>
+            </tr>
+            <tr>
+              <td><strong>M09. Quản lý đào tạo</strong><br><span class="p-note">Kế hoạch, Khóa học & Lớp học</span></td>
+              <td><span class="p-tag pt-none">— Không truy cập</span></td>
+              <td><span class="p-tag pt-all">ALL · CRUDX</span><span class="p-note">Tổ chức khóa học & quản lý học viên</span></td>
+              <td><span class="p-tag pt-team">TEAM · C / R</span><span class="p-note">Đề xuất đào tạo cho nhân viên</span></td>
+              <td><span class="p-tag pt-self">SELF · R / U</span><span class="p-note">Tham gia học & đánh giá giảng viên</span></td>
+              <td><span class="p-tag pt-read">ALL · R</span><span class="p-note">Xem báo cáo kết quả đào tạo</span></td>
+            </tr>
+            <tr>
+              <td><strong>M10. Cài đặt & Nhóm người dùng</strong><br><span class="p-note">RBAC, Tài khoản, Workflow duyệt</span></td>
+              <td><span class="p-tag pt-adm">ALL · CRUD</span><span class="p-note">Phân quyền Nhóm User, 2FA, SSO</span></td>
+              <td><span class="p-tag pt-all">HRM · C / R / U</span><span class="p-note">Cấu hình quy trình & mẫu đơn HR</span></td>
+              <td><span class="p-tag pt-none">— Không truy cập</span></td>
+              <td><span class="p-tag pt-none">— Không truy cập</span></td>
+              <td><span class="p-tag pt-none">— Không truy cập</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const pills = document.querySelectorAll('#roleFilter .pill');
+    const items = document.querySelectorAll('.l2-item');
+
+    pills.forEach(p => {
+      p.addEventListener('click', () => {
+        pills.forEach(x => x.classList.remove('active'));
+        p.classList.add('active');
+        const role = p.dataset.role;
+        items.forEach(el => {
+          if (role === 'all') {
+            el.classList.remove('dimmed');
+          } else {
+            const roles = (el.dataset.roles || '').split(',');
+            el.classList.toggle('dimmed', !roles.includes(role));
+          }
+        });
+      });
+    });
+  </script>
+</body>
+</html>
