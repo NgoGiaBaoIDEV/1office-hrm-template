@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>1Office (1HRM) — M00-01 Đăng nhập hệ thống</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23F25C05'/%3E%3Ctext x='16' y='21' font-family='Segoe UI,Arial' font-size='14' font-weight='800' fill='%23fff' text-anchor='middle'%3E1H%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="assets/common.css" />
+  <style>
+    body {
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, #0F172A 0%, #1E293B 55%, #C2410C 100%);
+      padding: 20px;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 920px;
+      background: #fff;
+      border-radius: 16px;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);
+    }
+    @media (max-width: 780px) { .login-card { grid-template-columns: 1fr; } }
+    .login-left {
+      background: #0F172A;
+      color: #fff;
+      padding: 36px 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 24px;
+    }
+    .login-left h1 { font-size: 24px; line-height: 1.3; margin-top: 14px; }
+    .login-left p { font-size: 13.5px; color: #CBD5E1; margin-top: 8px; }
+    .feature-list { display: flex; flex-direction: column; gap: 10px; font-size: 13px; color: #E2E8F0; }
+    .feature-item { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); padding: 9px 12px; border-radius: 8px; }
+    .login-right { padding: 34px 32px; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
+    .login-right h2 { font-size: 20px; color: var(--navy); }
+    .quick-roles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .q-role {
+      text-align: left; padding: 8px 10px; border: 1px solid var(--border);
+      border-radius: 8px; background: #F8FAFC; cursor: pointer; font-size: 12px;
+    }
+    .q-role:hover { border-color: var(--orange); background: var(--orange-soft); }
+    .q-role strong { display: block; color: var(--navy); }
+    .q-role span { color: var(--slate-600); font-size: 11px; }
+    .sso-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .forgot-note { display: none; font-size: 12px; background: var(--info-bg); color: var(--info-fg); padding: 8px 10px; border-radius: 7px; }
+    .forgot-note.show { display: block; }
+  </style>
+</head>
+<body>
+  <div class="login-card">
+    <section class="login-left">
+      <div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div class="brand-mark">1H</div>
+          <div><strong style="font-size:16px;">1Office · 1HRM</strong><br><span style="font-size:11.5px;color:#94A3B8;">M00-01 · Xác thực &amp; RBAC</span></div>
+        </div>
+        <h1>Cổng Quản trị Nhân sự Hợp nhất</h1>
+        <p>Đăng nhập một lần (SSO), bảo mật 2 lớp (2FA) và phân quyền 3 lớp theo Sơ đồ tổ chức · Nhóm User · Quy trình duyệt.</p>
+      </div>
+      <div class="feature-list">
+        <div class="feature-item">✓ Liên thông 9 phân hệ 1HRM (M01 → M09)</div>
+        <div class="feature-item">✓ Đồng bộ Chấm công (M03) → Tiền lương (M04)</div>
+        <div class="feature-item">✓ Tự động áp dụng quyền theo 5 vai trò RBAC</div>
+      </div>
+      <a class="ref-pill" href="sitemap.html">← Xem Sitemap &amp; Ma trận Phân quyền</a>
+    </section>
+
+    <section class="login-right">
+      <div>
+        <span class="scr-chip">M00-01</span>
+        <h2 style="margin-top:6px;">Đăng nhập tài khoản</h2>
+        <p style="font-size:12.5px;color:var(--slate-600);">Chọn nhanh vai trò Demo hoặc đăng nhập bằng email doanh nghiệp.</p>
+      </div>
+
+      <div class="fg" style="margin-bottom:0;">
+        <label>Email công việc</label>
+        <input type="email" id="loginEmail" value="bao.tq@company.vn" />
+      </div>
+      <div class="fg" style="margin-bottom:0;">
+        <label>Mật khẩu &amp; Mã 2FA</label>
+        <input type="password" id="loginPass" value="••••••••••" />
+      </div>
+      <div class="fg" style="margin-bottom:0;">
+        <label>Đăng nhập với vai trò (Demo RBAC)</label>
+        <select id="loginRole" class="select" style="width:100%;">
+          <option value="MGR">MGR · Quản lý trực tiếp (Team)</option>
+          <option value="EMP">EMP · Nhân viên (ESS - Self)</option>
+          <option value="HR">HR · Bộ phận Nhân sự &amp; C&amp;B (All)</option>
+          <option value="DIR">DIR · Ban Lãnh đạo (Director)</option>
+          <option value="ADM">ADM · System Admin (RBAC)</option>
+        </select>
+      </div>
+
+      <button class="btn btn-primary" style="width:100%;padding:10px;" onclick="doLogin()">Đăng nhập vào 1HRM →</button>
+
+      <div class="sso-row">
+        <button class="btn" onclick="doLogin('EMP')">SSO Google Workspace</button>
+        <button class="btn" onclick="doLogin('HR')">SSO Microsoft Azure</button>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;">
+        <a href="#" style="color:var(--orange-hover);font-weight:600;text-decoration:none;" onclick="event.preventDefault();document.getElementById('forgotNote').classList.toggle('show')">Quên mật khẩu (/forgot-password)?</a>
+        <a href="index.html" style="color:var(--slate-600);text-decoration:none;">Vào thẳng M03-03 →</a>
+      </div>
+      <div class="forgot-note" id="forgotNote">Hệ thống sẽ gửi liên kết đặt lại mật khẩu và mã xác thực 2FA về email doanh nghiệp của bạn.</div>
+
+      <div>
+        <div style="font-size:11.5px;font-weight:700;color:var(--slate-600);margin-bottom:6px;">Vào nhanh 1-click theo từng vai trò:</div>
+        <div class="quick-roles">
+          <button class="q-role" onclick="doLogin('HR')"><strong>HR / C&amp;B</strong><span>Toàn quyền 1HRM</span></button>
+          <button class="q-role" onclick="doLogin('MGR')"><strong>Quản lý (MGR)</strong><span>Duyệt đơn &amp; KPI Team</span></button>
+          <button class="q-role" onclick="doLogin('EMP')"><strong>Nhân viên (EMP)</strong><span>Cổng ESS &amp; Phiếu lương</span></button>
+          <button class="q-role" onclick="doLogin('ADM')"><strong>Admin (ADM)</strong><span>Cấu hình RBAC (M10)</span></button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="assets/common.js"></script>
+  <script>
+    const emailByRole = {
+      MGR: 'bao.tq@company.vn',
+      EMP: 'anh.nm@company.vn',
+      HR: 'linh.vn@company.vn',
+      DIR: 'ceo@company.vn',
+      ADM: 'admin@company.vn'
+    };
+    const sel = document.getElementById('loginRole');
+    sel.value = HRMApp.getRole();
+    sel.onchange = () => { document.getElementById('loginEmail').value = emailByRole[sel.value]; };
+
+    function doLogin(forcedRole) {
+      const role = forcedRole || sel.value;
+      HRMApp.setRole(role);
+      location.href = 'dashboard.html';
+    }
+  </script>
+</body>
+</html>

@@ -16,7 +16,7 @@
         <div>
           <div class="ph-title-row">
             <h1>Đánh giá nhân sự, Hiệu suất KPI &amp; Mục tiêu OKR</h1>
-            <span class="scr-chip">M06-08</span>
+            <span class="scr-chip" id="scrChip">M07-02</span>
             <span class="scope-chip" id="scopeChip"></span>
           </div>
           <p id="roleSub"></p>
@@ -37,6 +37,12 @@
       { code: 'KPI-04', owner: 'Phạm Hoàng Nam', dept: 'Kinh doanh', team: false, self: false, metric: 'Doanh số hợp đồng mới Quý 4/2026', weight: '60%', progress: 78, score: '8.0 / 10' }
     ];
 
+    const appraisals = [
+      { id: 'DG-01', emp: 'Nguyễn Minh Anh', dept: 'Kỹ thuật', team: true, self: true, cycle: 'Đánh giá cuối năm 2026', selfScore: '8.8 / 10', mgrScore: 'Chờ quản lý chấm', rank: 'Đang xét' },
+      { id: 'DG-02', emp: 'Trần Quốc Bảo', dept: 'Kỹ thuật', team: true, self: false, cycle: 'Đánh giá cuối năm 2026', selfScore: '9.0 / 10', mgrScore: '9.3 / 10', rank: 'Loại A (Xuất sắc)' },
+      { id: 'DG-03', emp: 'Lê Thu Hương', dept: 'Kỹ thuật', team: true, self: false, cycle: 'Đánh giá cuối năm 2026', selfScore: '8.4 / 10', mgrScore: '8.6 / 10', rank: 'Loại B+ (Tốt)' }
+    ];
+
     let activeTab = 'kpi';
     let currentRole = HRMApp.getRole();
 
@@ -54,27 +60,31 @@
         return;
       }
 
+      document.getElementById('scrChip').textContent = activeTab === 'appraisal' ? 'M06-02' : activeTab === 'okr' ? 'M08-01' : 'M07-02';
       const scoped = role === 'EMP' ? kpiData.filter(k => k.self) : role === 'MGR' ? kpiData.filter(k => k.team) : kpiData;
-      const scopeLabels = { HR: 'ALL · Mở kỳ & Tổng hợp KPI/OKR', MGR: 'TEAM · Giao & Chấm KPI Phòng Kỹ thuật', EMP: 'SELF · Tự đánh giá & Check-in OKR', DIR: 'ALL · Theo dõi OKR Công ty (CRUD)' };
+      const scopedApp = role === 'EMP' ? appraisals.filter(a => a.self) : role === 'MGR' ? appraisals.filter(a => a.team) : appraisals;
+
+      const scopeLabels = { HR: 'ALL · Mở kỳ & Tổng hợp Đánh giá/KPI/OKR', MGR: 'TEAM · Giao & Chấm Phòng Kỹ thuật', EMP: 'SELF · Tự đánh giá & Check-in OKR', DIR: 'ALL · Theo dõi OKR Công ty (CRUD)' };
       document.getElementById('scopeChip').textContent = scopeLabels[role];
       document.getElementById('roleSub').textContent = 'Liên kết kết quả Đánh giá (M06), chỉ tiêu KPI (M07) và cây mục tiêu OKR (M08) sang xét thưởng (M04) & đào tạo (M09).';
       actions.innerHTML = role === 'HR'
-        ? `<button class="btn btn-primary" onclick="HRMApp.showToast('Đã mở kỳ đánh giá cuối năm 2026')">Mở kỳ đánh giá (M06-01)</button>`
+        ? `<button class="btn btn-primary" onclick="HRMApp.showToast('Đã mở kỳ đánh giá định kỳ cuối năm 2026 (M06-01)')">Mở kỳ đánh giá (M06-01)</button>`
         : role === 'EMP'
           ? `<button class="btn btn-primary" onclick="HRMApp.showToast('Đã gửi Check-in tiến độ OKR tuần này')">Check-in OKR</button>`
-          : `<button class="btn btn-primary" onclick="HRMApp.showToast('Đã lưu kết quả đánh giá hiệu suất')">Lưu đánh giá</button>`;
+          : `<button class="btn btn-primary" onclick="HRMApp.showToast('Đã đồng bộ kết quả hiệu suất sang M04 & M09')">Lưu kết quả</button>`;
 
       kpi.innerHTML = [
         { label: 'Kỳ đánh giá hiện tại', val: 'Q4 / 2026', sub: 'Đang trong giai đoạn chấm điểm' },
         { label: 'Chỉ tiêu KPI theo dõi', val: scoped.length, sub: 'Gắn trọng số theo vị trí' },
-        { label: 'Tiến độ OKR trung bình', val: '82%', sub: 'Liên kết mục tiêu Công ty → Cá nhân' },
-        { label: 'Tỷ lệ hoàn thành Check-in', val: '94%', sub: 'Đồng bộ sang xét thưởng M04' }
+        { label: 'Tiến độ OKR trung bình', val: '84%', sub: 'Liên kết mục tiêu Công ty → Cá nhân' },
+        { label: 'Hồ sơ đánh giá định kỳ', val: scopedApp.length, sub: 'Đồng bộ xét thưởng M04' }
       ].map(k => `<div class="kpi-card"><div class="kpi-label">${k.label}</div><div class="kpi-val">${k.val}</div><div class="kpi-sub">${k.sub}</div></div>`).join('');
 
       ws.innerHTML = `
         <div class="filter-bar">
           <div class="tabs">
             <button class="tab-btn ${activeTab==='kpi'?'active':''}" onclick="activeTab='kpi';render(currentRole)">M07 · Hiệu suất KPI</button>
+            <button class="tab-btn ${activeTab==='appraisal'?'active':''}" onclick="activeTab='appraisal';render(currentRole)">M06 · Đánh giá định kỳ</button>
             <button class="tab-btn ${activeTab==='okr'?'active':''}" onclick="activeTab='okr';render(currentRole)">M08 · Cây mục tiêu OKR</button>
           </div>
           <span style="font-size:12px;color:var(--slate-600);">Luồng: M06/07/08 → Xét thưởng M04 &amp; Đào tạo M09</span>
@@ -102,6 +112,29 @@
                 </tr>`).join('')}
             </tbody>
           </table>
+        </div>` : activeTab === 'appraisal' ? `
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Mã ĐG</th><th>Nhân sự</th><th>Kỳ đánh giá</th><th>Tự đánh giá (EMP)</th><th>Quản lý chấm (MGR)</th><th>Xếp loại</th><th>Thao tác</th></tr></thead>
+            <tbody>
+              ${scopedApp.map(a => `
+                <tr>
+                  <td><span class="req-id">${a.id}</span></td>
+                  <td><strong>${a.emp}</strong><br><small style="color:var(--slate-600);">${a.dept}</small></td>
+                  <td>${a.cycle}</td>
+                  <td><strong>${a.selfScore}</strong></td>
+                  <td>${a.mgrScore}</td>
+                  <td><span class="badge ${a.rank==='Đang xét'?'b-pending':'b-approved'}">${a.rank}</span></td>
+                  <td>
+                    ${role === 'MGR' && a.rank === 'Đang xét'
+                      ? `<button class="btn-xs btn-ok" onclick="gradeApp('${a.id}')">Chấm Loại A</button>`
+                      : role === 'EMP'
+                        ? `<button class="btn-xs btn-ok" onclick="HRMApp.showToast('Đã gửi bản tự đánh giá kỳ Q4/2026')">Gửi tự ĐG</button>`
+                        : `<span style="font-size:12px;color:var(--slate-600);">Tổng hợp</span>`}
+                  </td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
         </div>` : `
         <div class="card-body">
           <div class="bar-list">
@@ -114,6 +147,7 @@
 
     window.rateKpi = (code) => { const k = kpiData.find(x => x.code === code); if (k) { k.score = '9.0 / 10'; HRMApp.showToast(`Đã chấm điểm ${code}`); render(currentRole); } };
     window.bumpKpi = (code) => { const k = kpiData.find(x => x.code === code); if (k) { k.progress = Math.min(100, k.progress + 5); HRMApp.showToast(`Đã cập nhật tiến độ ${code}`); render(currentRole); } };
+    window.gradeApp = (id) => { const a = appraisals.find(x => x.id === id); if (a) { a.mgrScore = '9.1 / 10'; a.rank = 'Loại A (Xuất sắc)'; HRMApp.showToast(`Đã chấm đánh giá định kỳ ${a.emp}`); render(currentRole); } };
 
     HRMApp.initShell({
       activeKey: 'performance',

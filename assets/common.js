@@ -14,7 +14,7 @@ window.HRMApp = (function () {
       items: [
         { key: 'recruitment', code: 'M01', title: 'Tuyển dụng', href: 'recruitment.html', roles: ['HR', 'MGR', 'DIR'] },
         { key: 'employees', code: 'M02', title: 'Thông tin nhân sự', href: 'employees.html', roles: ['ADM', 'HR', 'MGR', 'EMP', 'DIR'] },
-        { key: 'requests', code: 'M03-03', title: 'Đơn từ &amp; Chấm công', href: 'index.html', roles: ['ADM', 'HR', 'MGR', 'EMP', 'DIR'], badgeId: 'sidePending' },
+        { key: 'requests', code: 'M03', title: 'Chấm công &amp; Đơn từ', href: 'index.html', roles: ['ADM', 'HR', 'MGR', 'EMP', 'DIR'], badgeId: 'sidePending' },
         { key: 'payroll', code: 'M04', title: 'Tiền lương', href: 'payroll.html', roles: ['HR', 'EMP', 'DIR'] },
         { key: 'insurance', code: 'M05', title: 'Bảo hiểm IVAN', href: 'insurance.html', roles: ['HR', 'EMP', 'DIR'] }
       ]
@@ -28,6 +28,32 @@ window.HRMApp = (function () {
       ]
     }
   ];
+
+  const NOTIFS_BY_ROLE = {
+    MGR: [
+      { title: '2 đơn từ chờ duyệt (M03-03)', sub: 'Nguyễn Minh Anh (Phép) · Trần Quốc Bảo (OT)', href: 'index.html' },
+      { title: 'Lịch phỏng vấn lúc 15:30 (M01-04)', sub: 'Ứng viên Frontend · Đặng Thảo Vy', href: 'recruitment.html' },
+      { title: 'Kỳ chấm KPI Q4 sắp đóng (M07-02)', sub: 'Còn 2 nhân sự Team chưa chấm điểm', href: 'performance.html' }
+    ],
+    EMP: [
+      { title: 'Phiếu lương T11 đã phát hành (M04-03)', sub: 'Xem chi tiết thu nhập & khấu trừ', href: 'payroll.html' },
+      { title: 'Đơn nghỉ phép 16/12 đang chờ duyệt', sub: 'Đã gửi tới Quản lý Phòng Kỹ thuật', href: 'index.html' },
+      { title: 'Khóa học React nâng cao (M09)', sub: 'Tiến độ 65% · Hạn hoàn thành 25/12', href: 'training.html' }
+    ],
+    HR: [
+      { title: '3 đơn từ tồn cần đối soát (M03-03)', sub: 'Kiểm tra trước khi khóa bảng công M03-01', href: 'index.html' },
+      { title: '1 hồ sơ BHXH chờ nộp IVAN (M05-02)', sub: 'Báo tăng tháng 12 · Đỗ Minh Khang', href: 'insurance.html' },
+      { title: '2 ứng viên vòng Offer (M01-03)', sub: 'Sẵn sàng chuyển sang Hồ sơ M02', href: 'recruitment.html' }
+    ],
+    DIR: [
+      { title: 'Đề xuất bổ sung định biên Q1/2027 (M01-01)', sub: 'Khối Kỹ thuật đề xuất +2 Senior Backend', href: 'recruitment.html' },
+      { title: 'Bảng lương tạm tính T12 chờ duyệt chi', sub: 'Tổng quỹ 18,4 tỷ · Khớp ngân sách', href: 'payroll.html' }
+    ],
+    ADM: [
+      { title: '1 tài khoản mới chờ kích hoạt (M10-02)', sub: 'Đỗ Minh Khang · Phòng Kỹ thuật', href: 'employees.html' },
+      { title: 'Kiểm tra chính sách 2FA & RBAC (M10-01)', sub: '5 Nhóm người dùng đang hoạt động', href: 'settings.html' }
+    ]
+  };
 
   function getRole() {
     const saved = localStorage.getItem(STORAGE_KEY);
@@ -82,10 +108,24 @@ window.HRMApp = (function () {
       </div>
       ${sectionsHtml}
       <div class="sidebar-foot">
-        <div>Kiến trúc Sitemap 1HRM</div>
         <a class="ref-pill" href="sitemap.html">← Xem lại Sitemap &amp; RBAC</a>
+        <a class="ref-pill" href="login.html" style="background:rgba(242,92,5,0.2);color:#FDBA74;">M00-01 · Đăng nhập / Đổi TK</a>
       </div>
     `;
+  }
+
+  function renderNotifList(role) {
+    const list = NOTIFS_BY_ROLE[role] || [];
+    const cnt = document.getElementById('notifCount');
+    const body = document.getElementById('notifList');
+    if (cnt) cnt.textContent = list.length;
+    if (body) {
+      body.innerHTML = list.map(n => `
+        <a class="notif-item" href="${n.href}">
+          <strong>${n.title}</strong>
+          <small>${n.sub}</small>
+        </a>`).join('');
+    }
   }
 
   function renderTopbar(breadcrumb, activeRole, onRoleChange) {
@@ -97,6 +137,16 @@ window.HRMApp = (function () {
         <code>1HRM</code> / ${breadcrumb}
       </div>
       <div class="topbar-right">
+        <div class="notif-wrap">
+          <button class="notif-btn" id="notifBtn" type="button">
+            <span>Inbox duyệt (M00-03)</span>
+            <span class="notif-count" id="notifCount">0</span>
+          </button>
+          <div class="notif-panel" id="notifPanel">
+            <div class="notif-head"><span>Thông báo &amp; Việc cần làm</span><span>M00-03</span></div>
+            <div class="notif-list" id="notifList"></div>
+          </div>
+        </div>
         <div class="role-box">
           <label for="roleSelect">Vai trò:</label>
           <select id="roleSelect">
@@ -107,14 +157,28 @@ window.HRMApp = (function () {
             <option value="ADM">ADM · System Admin (Rule)</option>
           </select>
         </div>
+        <a class="btn" href="login.html" title="Màn hình Đăng nhập M00-01">Đăng xuất</a>
       </div>
     `;
+
+    renderNotifList(activeRole);
+
+    const notifBtn = document.getElementById('notifBtn');
+    const notifPanel = document.getElementById('notifPanel');
+    notifBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      notifPanel.classList.toggle('open');
+    });
+    document.addEventListener('click', (e) => {
+      if (!notifPanel.contains(e.target) && e.target !== notifBtn) notifPanel.classList.remove('open');
+    });
 
     const sel = document.getElementById('roleSelect');
     sel.value = activeRole;
     sel.addEventListener('change', (e) => {
       const nextRole = setRole(e.target.value);
       syncSidebarVisibility(nextRole);
+      renderNotifList(nextRole);
       onRoleChange(nextRole);
     });
   }

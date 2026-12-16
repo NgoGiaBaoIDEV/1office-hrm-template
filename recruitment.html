@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>1Office (1HRM) — M01 Quản lý Tuyển dụng</title>
+  <title>1Office (1HRM) — M01 Tuyển dụng (ATS)</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23F25C05'/%3E%3Ctext x='16' y='21' font-family='Segoe UI,Arial' font-size='14' font-weight='800' fill='%23fff' text-anchor='middle'%3E1H%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="assets/common.css" />
 </head>
@@ -15,8 +15,8 @@
       <section class="page-header">
         <div>
           <div class="ph-title-row">
-            <h1>Quản lý Tuyển dụng (Pipeline Ứng viên ATS)</h1>
-            <span class="scr-chip">M01-03</span>
+            <h1 id="pageTitle">Quản lý Tuyển dụng (Pipeline Ứng viên ATS)</h1>
+            <span class="scr-chip" id="scrChip">M01-03</span>
             <span class="scope-chip" id="scopeChip"></span>
           </div>
           <p id="roleSub"></p>
@@ -24,18 +24,36 @@
         <div class="ph-actions" id="headerActions"></div>
       </section>
 
-      <section class="kpi-grid" id="kpiGrid"></section>
+      <div class="subnav" id="subnav">
+        <button class="subnav-btn active" onclick="setSubView('pipeline')">M01-03/04 · Pipeline CV &amp; Phỏng vấn</button>
+        <button class="subnav-btn" onclick="setSubView('requisitions')">M01-01 · Định biên &amp; Đề xuất</button>
+        <button class="subnav-btn" onclick="setSubView('campaigns')">M01-02 · Chiến dịch tuyển dụng</button>
+      </div>
 
+      <section class="kpi-grid" id="kpiGrid"></section>
       <section class="workspace-card" id="workspaceCard"></section>
     </main>
   </div>
 
-  <!-- Create Requisition Modal -->
+  <!-- Candidate & Interview Drawer (M01-04) -->
+  <div class="drawer-backdrop" id="candDrawer">
+    <div class="drawer">
+      <div class="drawer-head">
+        <h3 id="cdTitle">Hồ sơ ứng viên</h3>
+        <button class="btn" onclick="closeCandDrawer()">Đóng</button>
+      </div>
+      <div class="detail-grid" id="cdDetails"></div>
+      <div id="cdInterviewBox"></div>
+      <div id="cdFooter" style="margin-top:auto;display:flex;gap:8px;"></div>
+    </div>
+  </div>
+
+  <!-- Create Requisition Modal (M01-01) -->
   <div class="modal-backdrop" id="reqModal">
     <div class="modal">
       <h3>Đề xuất tuyển dụng mới (M01-01)</h3>
       <div class="fg"><label>Vị trí cần tuyển</label><input type="text" id="reqPos" value="Frontend Developer (React)" /></div>
-      <div class="fg"><label>Phòng ban</label><input type="text" id="reqDept" value="Kỹ thuật" /></div>
+      <div class="fg"><label>Phòng ban</label><select id="reqDept"><option>Kỹ thuật</option><option>Kinh doanh</option><option>Nhân sự</option></select></div>
       <div class="fg"><label>Số lượng</label><input type="number" id="reqQty" value="2" /></div>
       <div class="modal-foot">
         <button class="btn" onclick="document.getElementById('reqModal').classList.remove('open')">Hủy</button>
@@ -48,21 +66,42 @@
   <script>
     const stages = [
       { key: 'cv', title: '1. Sàng lọc CV (AI)' },
-      { key: 'interview', title: '2. Phỏng vấn chuyên môn' },
+      { key: 'interview', title: '2. Phỏng vấn (M01-04)' },
       { key: 'offer', title: '3. Gửi Offer' },
       { key: 'hired', title: '4. Trúng tuyển (→ M02)' }
     ];
 
     const candidates = [
-      { id: 'UV-01', name: 'Trần Hoàng Long', pos: 'Frontend Developer', dept: 'Kỹ thuật', team: true, score: '92% AI Match', stage: 'cv' },
-      { id: 'UV-02', name: 'Đặng Thảo Vy', pos: 'UI/UX Designer', dept: 'Kỹ thuật', team: true, score: '88% AI Match', stage: 'interview' },
-      { id: 'UV-03', name: 'Ngô Văn Hùng', pos: 'Backend NodeJS', dept: 'Kỹ thuật', team: true, score: '95% AI Match', stage: 'offer' },
-      { id: 'UV-04', name: 'Phạm Quỳnh Anh', pos: 'Chuyên viên C&B', dept: 'Nhân sự', team: false, score: '90% AI Match', stage: 'interview' },
-      { id: 'UV-05', name: 'Lê Minh Tuấn', pos: 'Account Executive', dept: 'Kinh doanh', team: false, score: '86% AI Match', stage: 'cv' },
-      { id: 'UV-06', name: 'Bùi Hải Yến', pos: 'QA Automation', dept: 'Kỹ thuật', team: true, score: 'Đạt vòng cuối', stage: 'hired' }
+      { id: 'UV-01', name: 'Trần Hoàng Long', pos: 'Frontend Developer', dept: 'Kỹ thuật', team: true, score: '92% AI Match', stage: 'cv', pvNote: 'Chưa phỏng vấn', exp: '2.5 năm React/TS' },
+      { id: 'UV-02', name: 'Đặng Thảo Vy', pos: 'UI/UX Designer', dept: 'Kỹ thuật', team: true, score: '88% AI Match', stage: 'interview', pvNote: 'Hẹn PV 15:30 hôm nay', exp: '3 năm Figma/Design System' },
+      { id: 'UV-03', name: 'Ngô Văn Hùng', pos: 'Backend NodeJS', dept: 'Kỹ thuật', team: true, score: '95% AI Match', stage: 'offer', pvNote: 'Đạt 9/10 chuyên môn', exp: '4 năm NodeJS/SQL' },
+      { id: 'UV-04', name: 'Phạm Quỳnh Anh', pos: 'Chuyên viên C&B', dept: 'Nhân sự', team: false, score: '90% AI Match', stage: 'interview', pvNote: 'Chờ HR đánh giá', exp: '3 năm Payroll/IVAN' },
+      { id: 'UV-05', name: 'Lê Minh Tuấn', pos: 'Account Executive', dept: 'Kinh doanh', team: false, score: '86% AI Match', stage: 'cv', pvNote: 'Mới nhận CV', exp: '2 năm B2B SaaS' },
+      { id: 'UV-06', name: 'Bùi Hải Yến', pos: 'QA Automation', dept: 'Kỹ thuật', team: true, score: 'Đạt vòng cuối', stage: 'hired', pvNote: 'Đã ký Offer, chờ onboard', exp: '3 năm Playwright' }
+    ];
+
+    const requisitions = [
+      { code: 'DX-2612-01', pos: 'Senior Backend NodeJS', dept: 'Kỹ thuật', team: true, qty: 2, budget: '30–40 triệu', status: 'pending' },
+      { code: 'DX-2612-02', pos: 'Frontend Developer (React)', dept: 'Kỹ thuật', team: true, qty: 2, budget: '18–25 triệu', status: 'approved' },
+      { code: 'DX-2612-03', pos: 'Chuyên viên C&amp;B', dept: 'Nhân sự', team: false, qty: 1, budget: '15–20 triệu', status: 'approved' }
+    ];
+
+    const campaigns = [
+      { code: 'CD-Q4-01', name: 'Tuyển dụng Khối Công nghệ Q4/2026', channel: 'TopCV, LinkedIn, ITviec', applicants: 124, status: 'Đang chạy' },
+      { code: 'CD-Q4-02', name: 'Tuyển thực tập sinh Frontend (TTS_FE)', channel: 'Website Công ty, Đại học', applicants: 68, status: 'Đang chạy' }
     ];
 
     let currentRole = HRMApp.getRole();
+    let subView = 'pipeline';
+
+    function setSubView(v) {
+      subView = v;
+      document.querySelectorAll('#subnav .subnav-btn').forEach((b, i) => {
+        b.classList.toggle('active', (i === 0 && v === 'pipeline') || (i === 1 && v === 'requisitions') || (i === 2 && v === 'campaigns'));
+      });
+      render(currentRole);
+    }
+    window.setSubView = setSubView;
 
     function render(role) {
       currentRole = role;
@@ -72,49 +111,97 @@
 
       if (role === 'EMP' || role === 'ADM') {
         document.getElementById('scopeChip').textContent = 'Không có quyền truy cập M01';
-        document.getElementById('roleSub').textContent = 'Phân hệ Tuyển dụng (M01) chỉ mở cho Bộ phận Nhân sự (HR), Quản lý (MGR) và Ban Lãnh đạo (DIR).';
-        actions.innerHTML = '';
-        kpi.innerHTML = '';
-        HRMApp.renderGuard(ws, {
-          title: 'Giới hạn quyền truy cập phân hệ Tuyển dụng (M01)',
-          desc: 'Theo Ma trận RBAC, Nhân viên (EMP) và System Admin (ADM) không truy cập dữ liệu ứng viên và định biên tuyển dụng.',
-          switchTo: 'HR',
-          switchLabel: 'Chuyển sang quyền HR để quản lý ATS'
-        });
+        document.getElementById('roleSub').textContent = 'Phân hệ Tuyển dụng (M01) chỉ mở cho HR, Quản lý (MGR) và Ban Lãnh đạo (DIR).';
+        actions.innerHTML = ''; kpi.innerHTML = '';
+        HRMApp.renderGuard(ws, { title: 'Giới hạn quyền truy cập phân hệ Tuyển dụng (M01)', desc: 'Theo Ma trận RBAC, Nhân viên (EMP) và System Admin (ADM) không truy cập dữ liệu ứng viên và định biên tuyển dụng.', switchTo: 'HR', switchLabel: 'Chuyển sang quyền HR để quản lý ATS' });
         return;
       }
 
-      const scoped = role === 'MGR' ? candidates.filter(c => c.team) : candidates;
-      const scopeMap = {
-        HR: 'ALL · Full CRUD Tuyển dụng',
-        MGR: 'TEAM · Đề xuất & Chấm phỏng vấn (Kỹ thuật)',
-        DIR: 'ALL · Phê duyệt định biên (Read/Approve)'
+      const headings = {
+        pipeline: ['Quản lý Tuyển dụng (Pipeline Ứng viên ATS)', 'M01-03'],
+        requisitions: ['Định biên &amp; Đề xuất Tuyển dụng', 'M01-01'],
+        campaigns: ['Chiến dịch &amp; Tin tuyển dụng đa kênh', 'M01-02']
       };
+      document.getElementById('pageTitle').innerHTML = headings[subView][0];
+      document.getElementById('scrChip').textContent = headings[subView][1];
+
+      const scoped = role === 'MGR' ? candidates.filter(c => c.team) : candidates;
+      const scopeMap = { HR: 'ALL · Full CRUD Tuyển dụng', MGR: 'TEAM · Đề xuất &amp; Chấm phỏng vấn (Kỹ thuật)', DIR: 'ALL · Phê duyệt định biên (Read/Approve)' };
       const subMap = {
-        HR: 'Quản lý toàn bộ chiến dịch tuyển dụng, sàng lọc CV bằng AI, phỏng vấn và chuyển hồ sơ trúng tuyển sang Core HR (M02).',
-        MGR: 'Đề xuất nhu cầu tuyển dụng cho phòng Kỹ thuật và chấm điểm đánh giá ứng viên ở vòng phỏng vấn.',
-        DIR: 'Theo dõi tiến độ lấp đầy định biên nhân sự và phê duyệt các đề xuất tuyển dụng mới.'
+        HR: 'Quản lý chiến dịch, sàng lọc CV AI, phỏng vấn và chuyển hồ sơ trúng tuyển sang Core HR (M02).',
+        MGR: 'Đề xuất nhu cầu tuyển dụng cho phòng Kỹ thuật và chấm điểm đánh giá ứng viên phỏng vấn.',
+        DIR: 'Theo dõi tiến độ lấp đầy định biên và phê duyệt các đề xuất tuyển dụng mới.'
       };
 
       document.getElementById('scopeChip').textContent = scopeMap[role];
       document.getElementById('roleSub').textContent = subMap[role];
-      actions.innerHTML = role === 'HR'
-        ? `<button class="btn" onclick="document.getElementById('reqModal').classList.add('open')">+ Tạo đề xuất (M01-01)</button>
-           <a class="btn btn-primary" href="employees.html">Xem Core HR (M02) →</a>`
-        : role === 'MGR'
-          ? `<button class="btn btn-primary" onclick="document.getElementById('reqModal').classList.add('open')">+ Đề xuất tuyển cho Team</button>`
-          : `<button class="btn btn-primary" onclick="HRMApp.showToast('Đã phê duyệt định biên tuyển dụng Quý 1/2027')">Duyệt định biên Q1/2027</button>`;
+      actions.innerHTML = (role === 'HR' || role === 'MGR')
+        ? `<button class="btn btn-primary" onclick="document.getElementById('reqModal').classList.add('open')">+ Đề xuất tuyển (M01-01)</button>`
+        : `<button class="btn btn-primary" onclick="setSubView('requisitions')">Xem định biên chờ duyệt</button>`;
 
       kpi.innerHTML = [
-        { label: 'Ứng viên trong Pipeline', val: scoped.length, sub: 'Đang theo dõi theo vòng' },
-        { label: 'Chờ phỏng vấn', val: scoped.filter(c => c.stage === 'interview').length, sub: 'Lịch tuần này' },
-        { label: 'Đã gửi Offer', val: scoped.filter(c => c.stage === 'offer').length, sub: 'Đợi ứng viên phản hồi' },
-        { label: 'Sẵn sàng chuyển M02', val: scoped.filter(c => c.stage === 'hired').length, sub: 'Đồng bộ sang Hồ sơ nhân sự' }
+        { label: 'Ứng viên Pipeline', val: scoped.length, sub: 'Đang theo dõi theo vòng' },
+        { label: 'Chờ phỏng vấn (M01-04)', val: scoped.filter(c => c.stage === 'interview').length, sub: 'Click thẻ để chấm PV' },
+        { label: 'Đề xuất chờ duyệt (M01-01)', val: requisitions.filter(r => r.status === 'pending').length, sub: 'Chờ Ban Lãnh đạo duyệt' },
+        { label: 'Trúng tuyển (→ M02)', val: scoped.filter(c => c.stage === 'hired').length, sub: 'Đồng bộ sang Hồ sơ nhân sự' }
       ].map(k => `<div class="kpi-card"><div class="kpi-label">${k.label}</div><div class="kpi-val">${k.val}</div><div class="kpi-sub">${k.sub}</div></div>`).join('');
+
+      if (subView === 'requisitions') {
+        const scopedReq = role === 'MGR' ? requisitions.filter(r => r.team) : requisitions;
+        ws.innerHTML = `
+          <div class="card-head"><h2>Định biên &amp; Đề xuất tuyển dụng (${scopedReq.length})</h2></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Mã</th><th>Vị trí</th><th>Phòng ban</th><th>SL</th><th>Ngân sách dự kiến</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+              <tbody>
+                ${scopedReq.map(r => `
+                  <tr>
+                    <td><span class="req-id">${r.code}</span></td>
+                    <td><strong>${r.pos}</strong></td>
+                    <td>${r.dept}</td>
+                    <td>${r.qty}</td>
+                    <td>${r.budget}</td>
+                    <td><span class="badge ${r.status==='approved'?'b-approved':'b-pending'}">${r.status==='approved'?'Đã duyệt':'Chờ Lãnh đạo duyệt'}</span></td>
+                    <td>
+                      ${role === 'DIR' && r.status === 'pending'
+                        ? `<button class="btn-xs btn-ok" onclick="approveReq('${r.code}')">Duyệt định biên</button>`
+                        : `<span style="font-size:12px;color:var(--slate-600);">${r.status==='approved'?'Đang tuyển':'Đang chờ'}</span>`}
+                    </td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>`;
+        return;
+      }
+
+      if (subView === 'campaigns') {
+        if (role !== 'HR') {
+          HRMApp.renderGuard(ws, { title: 'Chiến dịch tuyển dụng (M01-02) dành cho HR', desc: 'Chỉ Bộ phận Nhân sự (HR) quản lý đăng tin và nguồn chiến dịch tuyển dụng đa kênh.', switchTo: 'HR', switchLabel: 'Chuyển sang quyền HR' });
+          return;
+        }
+        ws.innerHTML = `
+          <div class="card-head"><h2>Chiến dịch &amp; Tin tuyển dụng đa kênh (M01-02)</h2></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Mã CD</th><th>Tên chiến dịch</th><th>Kênh đăng tin</th><th>Hồ sơ thu về</th><th>Trạng thái</th></tr></thead>
+              <tbody>
+                ${campaigns.map(c => `
+                  <tr>
+                    <td><span class="req-id">${c.code}</span></td>
+                    <td><strong>${c.name}</strong></td>
+                    <td>${c.channel}</td>
+                    <td><strong>${c.applicants} CV</strong></td>
+                    <td><span class="badge b-approved">${c.status}</span></td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>`;
+        return;
+      }
 
       ws.innerHTML = `
         <div class="card-head">
-          <h2>Pipeline Ứng viên (Kanban ATS)</h2>
+          <h2>Pipeline Ứng viên (Kanban ATS · Click thẻ để chấm phỏng vấn M01-04)</h2>
           <span style="font-size:12px;color:var(--slate-600);">Luồng: M01 Tuyển dụng → M02 Thông tin nhân sự</span>
         </div>
         <div class="card-body">
@@ -125,15 +212,16 @@
                 <div class="k-col">
                   <div class="k-head"><span>${st.title}</span><span class="badge b-info">${list.length}</span></div>
                   ${list.map(c => `
-                    <div class="k-card">
+                    <div class="k-card" style="cursor:pointer;" onclick="openCand('${c.id}')">
                       <strong>${c.name}</strong>
                       <small>${c.pos} · ${c.dept}</small>
+                      <small style="color:var(--orange-hover);">${c.pvNote}</small>
                       <div class="k-meta">
                         <span class="badge b-pending">${c.score}</span>
                         ${role === 'HR' && st.key !== 'hired'
-                          ? `<button class="btn-xs btn-ok" onclick="moveStage('${c.id}')">Chuyển vòng →</button>`
+                          ? `<button class="btn-xs btn-ok" onclick="event.stopPropagation();moveStage('${c.id}')">Chuyển vòng →</button>`
                           : role === 'MGR' && st.key === 'interview'
-                            ? `<button class="btn-xs btn-ok" onclick="HRMApp.showToast('Đã gửi đánh giá ĐẠT cho ${c.name}')">Đạt PV</button>`
+                            ? `<button class="btn-xs btn-ok" onclick="event.stopPropagation();openCand('${c.id}')">Chấm PV</button>`
                             : ''}
                       </div>
                     </div>`).join('')}
@@ -142,6 +230,11 @@
           </div>
         </div>`;
     }
+
+    window.approveReq = (code) => {
+      const r = requisitions.find(x => x.code === code);
+      if (r) { r.status = 'approved'; HRMApp.showToast(`Đã phê duyệt định biên ${code}`); render(currentRole); }
+    };
 
     window.moveStage = (id) => {
       const order = ['cv', 'interview', 'offer', 'hired'];
@@ -155,15 +248,50 @@
       }
     };
 
+    window.openCand = (id) => {
+      const c = candidates.find(x => x.id === id);
+      if (!c) return;
+      document.getElementById('cdTitle').textContent = `${c.id} · ${c.name}`;
+      document.getElementById('cdDetails').innerHTML = `
+        <div class="detail-row"><span>Vị trí ứng tuyển:</span><strong>${c.pos}</strong></div>
+        <div class="detail-row"><span>Phòng ban:</span><strong>${c.dept}</strong></div>
+        <div class="detail-row"><span>Kinh nghiệm:</span><strong>${c.exp}</strong></div>
+        <div class="detail-row"><span>AI Sàng lọc:</span><strong>${c.score}</strong></div>
+        <div class="detail-row"><span>Đánh giá hiện tại:</span><strong>${c.pvNote}</strong></div>`;
+      const canScore = (currentRole === 'MGR' || currentRole === 'HR') && c.stage === 'interview';
+      document.getElementById('cdInterviewBox').innerHTML = canScore ? `
+        <div class="fg"><label>Ghi chú / Chấm điểm phỏng vấn (M01-04)</label>
+        <textarea id="pvInput" rows="3" placeholder="VD: Đạt 9/10 chuyên môn, phù hợp văn hóa..."></textarea></div>` : '';
+      document.getElementById('cdFooter').innerHTML = canScore
+        ? `<button class="btn btn-primary" style="flex:1" onclick="savePv('${c.id}')">Lưu kết quả ĐẠT</button>
+           <button class="btn" style="flex:1" onclick="closeCandDrawer()">Đóng</button>`
+        : `<button class="btn" style="width:100%" onclick="closeCandDrawer()">Đóng hồ sơ</button>`;
+      document.getElementById('candDrawer').classList.add('open');
+    };
+    window.closeCandDrawer = () => document.getElementById('candDrawer').classList.remove('open');
+    window.savePv = (id) => {
+      const c = candidates.find(x => x.id === id);
+      const note = document.getElementById('pvInput').value.trim() || 'Đạt vòng phỏng vấn chuyên môn';
+      if (c) { c.pvNote = note; if (currentRole === 'HR') c.stage = 'offer'; }
+      closeCandDrawer();
+      HRMApp.showToast(`Đã lưu đánh giá phỏng vấn cho ${c.name}`);
+      render(currentRole);
+    };
+
     window.submitReq = () => {
       const pos = document.getElementById('reqPos').value.trim() || 'Nhân sự mới';
+      const dept = document.getElementById('reqDept').value;
+      const qty = parseInt(document.getElementById('reqQty').value || '1', 10);
+      const code = `DX-2612-0${requisitions.length + 1}`;
+      requisitions.unshift({ code, pos, dept, team: dept === 'Kỹ thuật', qty, budget: 'Thỏa thuận', status: 'pending' });
       document.getElementById('reqModal').classList.remove('open');
-      HRMApp.showToast(`Đã gửi đề xuất tuyển vị trí: ${pos}`);
+      HRMApp.showToast(`Đã gửi đề xuất ${code}: ${pos}`);
+      setSubView('requisitions');
     };
 
     HRMApp.initShell({
       activeKey: 'recruitment',
-      breadcrumb: 'M01. Tuyển dụng / <strong>M01-03. Pipeline Ứng viên</strong>',
+      breadcrumb: 'M01. Tuyển dụng / <strong>Định biên, Chiến dịch &amp; ATS</strong>',
       onRoleChange: render
     });
   </script>

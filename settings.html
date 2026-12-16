@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>1Office (1HRM) — M10 Cài đặt &amp; Phân quyền RBAC</title>
+  <title>1Office (1HRM) — M10 Cài đặt Hệ thống &amp; Phân quyền RBAC</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23F25C05'/%3E%3Ctext x='16' y='21' font-family='Segoe UI,Arial' font-size='14' font-weight='800' fill='%23fff' text-anchor='middle'%3E1H%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="assets/common.css" />
 </head>
@@ -15,14 +15,21 @@
       <section class="page-header">
         <div>
           <div class="ph-title-row">
-            <h1>Cài đặt Hệ thống &amp; Nhóm người dùng (RBAC)</h1>
-            <span class="scr-chip">M10-01</span>
+            <h1 id="pageTitle">Cài đặt Hệ thống &amp; Nhóm người dùng (RBAC)</h1>
+            <span class="scr-chip" id="scrChip">M10-01</span>
             <span class="scope-chip" id="scopeChip"></span>
           </div>
           <p id="roleSub"></p>
         </div>
         <div class="ph-actions" id="headerActions"></div>
       </section>
+
+      <div class="subnav" id="subnav">
+        <button class="subnav-btn active" onclick="setSubView('groups')">M10-01 · Nhóm người dùng (RBAC)</button>
+        <button class="subnav-btn" onclick="setSubView('accounts')">M10-02 · Tài khoản &amp; Bảo mật 2FA</button>
+        <button class="subnav-btn" onclick="setSubView('workflows')">M10-03 · Workflow duyệt động</button>
+      </div>
+
       <section class="kpi-grid" id="kpiGrid"></section>
       <section class="workspace-card" id="workspaceCard"></section>
     </main>
@@ -38,7 +45,33 @@
       { code: 'DIR', name: 'Nhóm Ban Lãnh đạo (Director)', users: 7, scope: 'ALL · Điều hành & Duyệt', perms: 'Dashboard BI, Duyệt định biên (M01), Duyệt chi lương (M04), OKR Cty' }
     ];
 
+    const workflows = [
+      { code: 'WF-01', name: 'Phê duyệt Đơn nghỉ phép & OT (M03-03)', flow: 'Nhân viên (EMP) → Quản lý trực tiếp (MGR) → Đồng bộ HR (M03-01)', enabled: true },
+      { code: 'WF-02', name: 'Phê duyệt Định biên tuyển dụng (M01-01)', flow: 'Quản lý (MGR) → Nhân sự (HR) → Ban Lãnh đạo (DIR)', enabled: true },
+      { code: 'WF-03', name: 'Chốt & Chi trả Bảng lương tháng (M04-02)', flow: 'HR/C&B tính lương → Ban Lãnh đạo (DIR) duyệt chi → Phát hành phiếu lương', enabled: true },
+      { code: 'WF-04', name: 'Ký số Hợp đồng lao động (M02-02)', flow: 'HR soạn thảo → Ban Lãnh đạo ký số → Nhân viên xác nhận', enabled: false }
+    ];
+
+    const secSettings = [
+      { key: '2FA', title: 'Xác thực 2 lớp (2FA / OTP) bắt buộc', desc: 'Áp dụng cho nhóm HR, Lãnh đạo và Admin khi đăng nhập ngoài mạng VP', enabled: true },
+      { key: 'SSO', title: 'Đăng nhập một lần (SSO Google Workspace / Azure)', desc: 'Cho phép nhân viên đăng nhập 1HRM bằng email doanh nghiệp', enabled: true },
+      { key: 'AUDIT', title: 'Ghi nhật ký truy cập & thay đổi phân quyền', desc: 'Lưu vết toàn bộ thao tác chỉnh sửa bảng lương & Nhóm người dùng', enabled: true }
+    ];
+
+    let subView = 'groups';
+    let currentRole = HRMApp.getRole();
+
+    function setSubView(v) {
+      subView = v;
+      document.querySelectorAll('#subnav .subnav-btn').forEach((b, i) => {
+        b.classList.toggle('active', (i === 0 && v === 'groups') || (i === 1 && v === 'accounts') || (i === 2 && v === 'workflows'));
+      });
+      render(currentRole);
+    }
+    window.setSubView = setSubView;
+
     function render(role) {
+      currentRole = role;
       const ws = document.getElementById('workspaceCard');
       const kpi = document.getElementById('kpiGrid');
       const actions = document.getElementById('headerActions');
@@ -51,24 +84,72 @@
         return;
       }
 
+      const titles = {
+        groups: ['Cài đặt Hệ thống &amp; Nhóm người dùng (RBAC)', 'M10-01'],
+        accounts: ['Kích hoạt Tài khoản &amp; Bảo mật 2FA / SSO', 'M10-02'],
+        workflows: ['Cấu hình Quy trình Phê duyệt động (Workflow)', 'M10-03']
+      };
+      document.getElementById('pageTitle').innerHTML = titles[subView][0];
+      document.getElementById('scrChip').textContent = titles[subView][1];
       document.getElementById('scopeChip').textContent = role === 'ADM' ? 'ALL · Full Admin RBAC' : 'HRM · Cấu hình quy trình HR';
       document.getElementById('roleSub').textContent = 'Cài đặt hệ thống → Hệ thống → Nhóm người dùng: thiết lập 3 lớp phân quyền của 1Office (Sơ đồ tổ chức, Nhóm User, Workflow).';
       actions.innerHTML = role === 'ADM'
-        ? `<button class="btn btn-primary" onclick="HRMApp.showToast('Đã lưu cấu hình phân quyền RBAC cho 5 Nhóm người dùng')">Lưu cấu hình RBAC</button>`
-        : `<button class="btn btn-primary" onclick="HRMApp.showToast('Đã cập nhật quy trình duyệt đơn nghỉ phép 2 cấp')">Cập nhật Workflow HR</button>`;
+        ? `<button class="btn btn-primary" onclick="HRMApp.showToast('Đã lưu toàn bộ cấu hình hệ thống M10')">Lưu cấu hình M10</button>`
+        : `<button class="btn btn-primary" onclick="HRMApp.showToast('Đã cập nhật quy trình nghiệp vụ HR (M10-03)')">Lưu Workflow HR</button>`;
 
       kpi.innerHTML = [
-        { label: 'Nhóm người dùng', val: '5 nhóm', sub: 'Khớp 100% Ma trận RBAC' },
-        { label: 'Tổng tài khoản kích hoạt', val: '823', sub: 'M10-02 Quản lý truy cập' },
-        { label: 'Quy trình duyệt động', val: '6 luồng', sub: 'Đơn từ, Tuyển dụng, Lương, HĐ' },
-        { label: 'Bảo mật nâng cao', val: '2FA + SSO', sub: 'Google Workspace / Microsoft' }
+        { label: 'Nhóm người dùng (M10-01)', val: '5 nhóm', sub: 'Khớp 100% Ma trận RBAC' },
+        { label: 'Tài khoản kích hoạt (M10-02)', val: '823', sub: 'Quản lý truy cập tập trung' },
+        { label: 'Workflow đang bật (M10-03)', val: workflows.filter(w => w.enabled).length + ' / ' + workflows.length, sub: 'Đơn từ, Tuyển dụng, Lương' },
+        { label: 'Bảo mật hệ thống', val: '2FA + SSO', sub: 'Bật cho toàn doanh nghiệp' }
       ].map(k => `<div class="kpi-card"><div class="kpi-label">${k.label}</div><div class="kpi-val">${k.val}</div><div class="kpi-sub">${k.sub}</div></div>`).join('');
 
+      if (subView === 'accounts') {
+        if (role !== 'ADM') {
+          HRMApp.renderGuard(ws, { title: 'Chỉ System Admin được cấu hình Bảo mật &amp; Tài khoản (M10-02)', desc: 'Theo Ma trận RBAC, phần kích hoạt tài khoản và 2FA/SSO thuộc quyền System Admin (ADM).', switchTo: 'ADM', switchLabel: 'Chuyển sang quyền System Admin (ADM)' });
+          return;
+        }
+        ws.innerHTML = `
+          <div class="card-head"><h2>Cấu hình Bảo mật tài khoản &amp; 2FA / SSO (M10-02)</h2><a class="btn" href="employees.html">Kích hoạt User tại M02 →</a></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Mã</th><th>Chính sách bảo mật</th><th>Mô tả áp dụng</th><th>Trạng thái</th></tr></thead>
+              <tbody>
+                ${secSettings.map((s, i) => `
+                  <tr>
+                    <td><span class="req-id">${s.key}</span></td>
+                    <td><strong>${s.title}</strong></td>
+                    <td>${s.desc}</td>
+                    <td><button class="switch-btn ${s.enabled?'sw-on':'sw-off'}" onclick="toggleSec(${i})">${s.enabled?'Đang bật':'Đang tắt'}</button></td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>`;
+        return;
+      }
+
+      if (subView === 'workflows') {
+        ws.innerHTML = `
+          <div class="card-head"><h2>Quy trình Phê duyệt động 1HRM (M10-03)</h2></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Mã</th><th>Tên quy trình</th><th>Luồng duyệt tự động</th><th>Trạng thái</th></tr></thead>
+              <tbody>
+                ${workflows.map((w, i) => `
+                  <tr>
+                    <td><span class="req-id">${w.code}</span></td>
+                    <td><strong>${w.name}</strong></td>
+                    <td>${w.flow}</td>
+                    <td><button class="switch-btn ${w.enabled?'sw-on':'sw-off'}" onclick="toggleWf(${i})">${w.enabled?'Đang kích hoạt':'Tạm dừng'}</button></td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>`;
+        return;
+      }
+
       ws.innerHTML = `
-        <div class="card-head">
-          <h2>Danh sách Nhóm người dùng &amp; Quyền hạn 1HRM (M10-01)</h2>
-          <a class="btn" href="sitemap.html">Đối chiếu Ma trận Sitemap →</a>
-        </div>
+        <div class="card-head"><h2>Danh sách Nhóm người dùng &amp; Quyền hạn 1HRM (M10-01)</h2><a class="btn" href="sitemap.html">Đối chiếu Ma trận Sitemap →</a></div>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Mã nhóm</th><th>Tên Nhóm người dùng</th><th>Số User</th><th>Phạm vi (Scope)</th><th>Quyền hạn phân hệ 1HRM</th><th>Trạng thái</th></tr></thead>
@@ -87,9 +168,12 @@
         </div>`;
     }
 
+    window.toggleWf = (i) => { workflows[i].enabled = !workflows[i].enabled; HRMApp.showToast(`Đã cập nhật trạng thái ${workflows[i].code}`); render(currentRole); };
+    window.toggleSec = (i) => { secSettings[i].enabled = !secSettings[i].enabled; HRMApp.showToast(`Đã cập nhật chính sách ${secSettings[i].key}`); render(currentRole); };
+
     HRMApp.initShell({
       activeKey: 'settings',
-      breadcrumb: 'M10. Cài đặt hệ thống / <strong>M10-01. Nhóm người dùng &amp; RBAC</strong>',
+      breadcrumb: 'M10. Cài đặt hệ thống / <strong>RBAC, Tài khoản &amp; Workflow</strong>',
       onRoleChange: render
     });
   </script>
