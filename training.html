@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>1Office (1HRM) — M09 Quản lý Đào tạo</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23F25C05'/%3E%3Ctext x='16' y='21' font-family='Segoe UI,Arial' font-size='14' font-weight='800' fill='%23fff' text-anchor='middle'%3E1H%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="assets/common.css" />
+</head>
+<body>
+  <aside class="sidebar" id="appSidebar"></aside>
+  <div class="main-wrap">
+    <header class="topbar" id="appTopbar"></header>
+    <main class="content">
+      <section class="page-header">
+        <div>
+          <div class="ph-title-row">
+            <h1>Quản lý Đào tạo nội bộ (L&amp;D)</h1>
+            <span class="scr-chip">M09-01</span>
+            <span class="scope-chip" id="scopeChip"></span>
+          </div>
+          <p id="roleSub"></p>
+        </div>
+        <div class="ph-actions" id="headerActions"></div>
+      </section>
+      <section class="kpi-grid" id="kpiGrid"></section>
+      <section class="workspace-card" id="workspaceCard"></section>
+    </main>
+  </div>
+
+  <script src="assets/common.js"></script>
+  <script>
+    const courses = [
+      { id: 'TRN-01', title: 'Kiến trúc Frontend & React Best Practices', trainer: 'Trần Quốc Bảo', date: '18/12/2026', dept: 'Kỹ thuật', joined: true, progress: 65, status: 'Đang diễn ra' },
+      { id: 'TRN-02', title: 'Bảo mật dữ liệu nhân sự & Tuân thủ RBAC', trainer: 'Phòng An toàn TT', date: '22/12/2026', dept: 'Toàn công ty', joined: true, progress: 100, status: 'Hoàn thành' },
+      { id: 'TRN-03', title: 'Kỹ năng quản lý đội ngũ & Đánh giá KPI', trainer: 'Học viện Quản trị', date: '28/12/2026', dept: 'Quản lý', joined: false, progress: 0, status: 'Sắp mở lớp' }
+    ];
+
+    function render(role) {
+      const ws = document.getElementById('workspaceCard');
+      const kpi = document.getElementById('kpiGrid');
+      const actions = document.getElementById('headerActions');
+
+      if (role === 'ADM') {
+        document.getElementById('scopeChip').textContent = 'Không truy cập dữ liệu Đào tạo';
+        actions.innerHTML = ''; kpi.innerHTML = '';
+        HRMApp.renderGuard(ws, { title: 'Giới hạn quyền truy cập M09 Đào tạo', desc: 'System Admin không truy cập khóa học và điểm đánh giá đào tạo.', switchTo: 'HR', switchLabel: 'Chuyển sang quyền HR' });
+        return;
+      }
+
+      document.getElementById('scopeChip').textContent = role === 'HR' ? 'ALL · Full CRUD Khóa học' : role === 'MGR' ? 'TEAM · Đề xuất đào tạo' : role === 'EMP' ? 'SELF · Học & Đánh giá' : 'ALL · Báo cáo đào tạo';
+      document.getElementById('roleSub').textContent = 'Tổ chức khóa học nội bộ, quản lý buổi học, điểm danh học viên và đánh giá giảng viên sau đào tạo.';
+      actions.innerHTML = role === 'HR'
+        ? `<button class="btn btn-primary" onclick="HRMApp.showToast('Mở form tạo Khóa đào tạo mới (M09-01)')">+ Tạo khóa đào tạo</button>`
+        : role === 'MGR'
+          ? `<button class="btn btn-primary" onclick="HRMApp.showToast('Đã gửi đề xuất đào tạo cho Phòng Kỹ thuật')">Đề xuất khóa học cho Team</button>`
+          : '';
+
+      kpi.innerHTML = [
+        { label: 'Khóa học đang quản lý', val: courses.length, sub: 'Kế hoạch đào tạo Quý 4' },
+        { label: 'Tỷ lệ hoàn thành', val: '86%', sub: 'Học viên đạt chứng chỉ' },
+        { label: 'Điểm đánh giá giảng viên', val: '4.8 / 5', sub: 'Khảo sát sau buổi học (M09-02)' },
+        { label: 'Liên kết sau đánh giá', val: 'M06 → M09', sub: 'Bù đắp kỹ năng từ kỳ KPI' }
+      ].map(k => `<div class="kpi-card"><div class="kpi-label">${k.label}</div><div class="kpi-val">${k.val}</div><div class="kpi-sub">${k.sub}</div></div>`).join('');
+
+      ws.innerHTML = `
+        <div class="card-head"><h2>Danh sách Khóa đào tạo &amp; Buổi học</h2></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Mã</th><th>Tên khóa học</th><th>Giảng viên</th><th>Đối tượng</th><th>Ngày học</th><th>Tiến độ</th><th>Thao tác</th></tr></thead>
+            <tbody>
+              ${courses.map(c => `
+                <tr>
+                  <td><span class="req-id">${c.id}</span></td>
+                  <td><strong>${c.title}</strong></td>
+                  <td>${c.trainer}</td>
+                  <td>${c.dept}</td>
+                  <td>${c.date}</td>
+                  <td style="min-width:120px;"><div class="bar-row-top"><span>${c.progress}%</span></div><div class="bar-track"><div class="bar-fill" style="width:${c.progress}%"></div></div></td>
+                  <td>
+                    ${role === 'EMP'
+                      ? `<button class="btn-xs btn-ok" onclick="HRMApp.showToast('Đã mở bài học: ${c.title}')">${c.progress===100?'Đánh giá':'Vào học'}</button>`
+                      : `<span class="badge ${c.status==='Hoàn thành'?'b-approved':'b-info'}">${c.status}</span>`}
+                  </td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>`;
+    }
+
+    HRMApp.initShell({
+      activeKey: 'training',
+      breadcrumb: 'M09. Quản lý đào tạo / <strong>M09-01. Khóa đào tạo nội bộ</strong>',
+      onRoleChange: render
+    });
+  </script>
+</body>
+</html>

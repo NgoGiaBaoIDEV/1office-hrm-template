@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>1Office (1HRM) — M06-M08 Đánh giá, KPI &amp; OKR</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23F25C05'/%3E%3Ctext x='16' y='21' font-family='Segoe UI,Arial' font-size='14' font-weight='800' fill='%23fff' text-anchor='middle'%3E1H%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="assets/common.css" />
+</head>
+<body>
+  <aside class="sidebar" id="appSidebar"></aside>
+  <div class="main-wrap">
+    <header class="topbar" id="appTopbar"></header>
+    <main class="content">
+      <section class="page-header">
+        <div>
+          <div class="ph-title-row">
+            <h1>Đánh giá nhân sự, Hiệu suất KPI &amp; Mục tiêu OKR</h1>
+            <span class="scr-chip">M06-08</span>
+            <span class="scope-chip" id="scopeChip"></span>
+          </div>
+          <p id="roleSub"></p>
+        </div>
+        <div class="ph-actions" id="headerActions"></div>
+      </section>
+      <section class="kpi-grid" id="kpiGrid"></section>
+      <section class="workspace-card" id="workspaceCard"></section>
+    </main>
+  </div>
+
+  <script src="assets/common.js"></script>
+  <script>
+    const kpiData = [
+      { code: 'KPI-01', owner: 'Nguyễn Minh Anh', dept: 'Kỹ thuật', team: true, self: true, metric: 'Hoàn thành các màn hình Webapp HRM đúng hạn', weight: '40%', progress: 85, score: 'Chờ chấm' },
+      { code: 'KPI-02', owner: 'Nguyễn Minh Anh', dept: 'Kỹ thuật', team: true, self: true, metric: 'Chất lượng code & tỷ lệ bug < 2%', weight: '30%', progress: 90, score: 'Chờ chấm' },
+      { code: 'KPI-03', owner: 'Trần Quốc Bảo', dept: 'Kỹ thuật', team: true, self: false, metric: 'Tối ưu API đồng bộ Công -> Lương (< 200ms)', weight: '50%', progress: 92, score: '9.2 / 10' },
+      { code: 'KPI-04', owner: 'Phạm Hoàng Nam', dept: 'Kinh doanh', team: false, self: false, metric: 'Doanh số hợp đồng mới Quý 4/2026', weight: '60%', progress: 78, score: '8.0 / 10' }
+    ];
+
+    let activeTab = 'kpi';
+    let currentRole = HRMApp.getRole();
+
+    function render(role) {
+      currentRole = role;
+      const ws = document.getElementById('workspaceCard');
+      const kpi = document.getElementById('kpiGrid');
+      const actions = document.getElementById('headerActions');
+
+      if (role === 'ADM') {
+        document.getElementById('scopeChip').textContent = 'Không truy cập dữ liệu Đánh giá';
+        document.getElementById('roleSub').textContent = 'System Admin không truy cập điểm KPI, OKR và đánh giá nhân sự.';
+        actions.innerHTML = ''; kpi.innerHTML = '';
+        HRMApp.renderGuard(ws, { title: 'Giới hạn quyền truy cập M06-M08', desc: 'Chỉ HR, Quản lý (MGR), Nhân viên (EMP) và Ban Lãnh đạo (DIR) được truy cập dữ liệu đánh giá & hiệu suất.', switchTo: 'MGR', switchLabel: 'Chuyển sang quyền Quản lý (MGR)' });
+        return;
+      }
+
+      const scoped = role === 'EMP' ? kpiData.filter(k => k.self) : role === 'MGR' ? kpiData.filter(k => k.team) : kpiData;
+      const scopeLabels = { HR: 'ALL · Mở kỳ & Tổng hợp KPI/OKR', MGR: 'TEAM · Giao & Chấm KPI Phòng Kỹ thuật', EMP: 'SELF · Tự đánh giá & Check-in OKR', DIR: 'ALL · Theo dõi OKR Công ty (CRUD)' };
+      document.getElementById('scopeChip').textContent = scopeLabels[role];
+      document.getElementById('roleSub').textContent = 'Liên kết kết quả Đánh giá (M06), chỉ tiêu KPI (M07) và cây mục tiêu OKR (M08) sang xét thưởng (M04) & đào tạo (M09).';
+      actions.innerHTML = role === 'HR'
+        ? `<button class="btn btn-primary" onclick="HRMApp.showToast('Đã mở kỳ đánh giá cuối năm 2026')">Mở kỳ đánh giá (M06-01)</button>`
+        : role === 'EMP'
+          ? `<button class="btn btn-primary" onclick="HRMApp.showToast('Đã gửi Check-in tiến độ OKR tuần này')">Check-in OKR</button>`
+          : `<button class="btn btn-primary" onclick="HRMApp.showToast('Đã lưu kết quả đánh giá hiệu suất')">Lưu đánh giá</button>`;
+
+      kpi.innerHTML = [
+        { label: 'Kỳ đánh giá hiện tại', val: 'Q4 / 2026', sub: 'Đang trong giai đoạn chấm điểm' },
+        { label: 'Chỉ tiêu KPI theo dõi', val: scoped.length, sub: 'Gắn trọng số theo vị trí' },
+        { label: 'Tiến độ OKR trung bình', val: '82%', sub: 'Liên kết mục tiêu Công ty → Cá nhân' },
+        { label: 'Tỷ lệ hoàn thành Check-in', val: '94%', sub: 'Đồng bộ sang xét thưởng M04' }
+      ].map(k => `<div class="kpi-card"><div class="kpi-label">${k.label}</div><div class="kpi-val">${k.val}</div><div class="kpi-sub">${k.sub}</div></div>`).join('');
+
+      ws.innerHTML = `
+        <div class="filter-bar">
+          <div class="tabs">
+            <button class="tab-btn ${activeTab==='kpi'?'active':''}" onclick="activeTab='kpi';render(currentRole)">M07 · Hiệu suất KPI</button>
+            <button class="tab-btn ${activeTab==='okr'?'active':''}" onclick="activeTab='okr';render(currentRole)">M08 · Cây mục tiêu OKR</button>
+          </div>
+          <span style="font-size:12px;color:var(--slate-600);">Luồng: M06/07/08 → Xét thưởng M04 &amp; Đào tạo M09</span>
+        </div>
+        ${activeTab === 'kpi' ? `
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Mã</th><th>Nhân sự</th><th>Chỉ tiêu KPI</th><th>Trọng số</th><th>Tiến độ</th><th>Điểm đánh giá</th><th>Thao tác</th></tr></thead>
+            <tbody>
+              ${scoped.map(r => `
+                <tr>
+                  <td><span class="req-id">${r.code}</span></td>
+                  <td><strong>${r.owner}</strong><br><small style="color:var(--slate-600);">${r.dept}</small></td>
+                  <td>${r.metric}</td>
+                  <td><strong>${r.weight}</strong></td>
+                  <td style="min-width:140px;"><div class="bar-row-top"><span>${r.progress}%</span></div><div class="bar-track"><div class="bar-fill" style="width:${r.progress}%"></div></div></td>
+                  <td><span class="badge ${r.score==='Chờ chấm'?'b-pending':'b-approved'}">${r.score}</span></td>
+                  <td>
+                    ${role === 'MGR' && r.score === 'Chờ chấm'
+                      ? `<button class="btn-xs btn-ok" onclick="rateKpi('${r.code}')">Chấm 9.0</button>`
+                      : role === 'EMP'
+                        ? `<button class="btn-xs btn-ok" onclick="bumpKpi('${r.code}')">Cập nhật +5%</button>`
+                        : `<span style="font-size:12px;color:var(--slate-600);">Theo dõi</span>`}
+                  </td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>` : `
+        <div class="card-body">
+          <div class="bar-list">
+            <div><div class="bar-row-top"><strong>[OKR Công ty · DIR] Tăng hiệu suất vận hành nhân sự lên 30% qua số hóa 1HRM</strong><span>84%</span></div><div class="bar-track"><div class="bar-fill" style="width:84%"></div></div></div>
+            <div><div class="bar-row-top"><strong>[OKR Phòng Kỹ thuật · MGR] Hoàn thiện 100% module Webapp HRM đúng chuẩn UI/RBAC</strong><span>88%</span></div><div class="bar-track"><div class="bar-fill" style="width:88%"></div></div></div>
+            <div><div class="bar-row-top"><strong>[OKR Cá nhân · EMP] Thiết kế Sitemap &amp; xây dựng đa trang HRM Responsive</strong><span>90%</span></div><div class="bar-track"><div class="bar-fill" style="width:90%"></div></div></div>
+          </div>
+        </div>`}`;
+    }
+
+    window.rateKpi = (code) => { const k = kpiData.find(x => x.code === code); if (k) { k.score = '9.0 / 10'; HRMApp.showToast(`Đã chấm điểm ${code}`); render(currentRole); } };
+    window.bumpKpi = (code) => { const k = kpiData.find(x => x.code === code); if (k) { k.progress = Math.min(100, k.progress + 5); HRMApp.showToast(`Đã cập nhật tiến độ ${code}`); render(currentRole); } };
+
+    HRMApp.initShell({
+      activeKey: 'performance',
+      breadcrumb: 'M06–M08. Phát triển năng lực / <strong>Đánh giá · KPI · OKR</strong>',
+      onRoleChange: render
+    });
+  </script>
+</body>
+</html>

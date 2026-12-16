@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>1Office (1HRM) — M05 Kê khai bảo hiểm IVAN</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23F25C05'/%3E%3Ctext x='16' y='21' font-family='Segoe UI,Arial' font-size='14' font-weight='800' fill='%23fff' text-anchor='middle'%3E1H%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="assets/common.css" />
+</head>
+<body>
+  <aside class="sidebar" id="appSidebar"></aside>
+  <div class="main-wrap">
+    <header class="topbar" id="appTopbar"></header>
+    <main class="content">
+      <section class="page-header">
+        <div>
+          <div class="ph-title-row">
+            <h1>Kê khai Bảo hiểm Xã hội Điện tử (IVAN)</h1>
+            <span class="scr-chip">M05-02</span>
+            <span class="scope-chip" id="scopeChip"></span>
+          </div>
+          <p id="roleSub"></p>
+        </div>
+        <div class="ph-actions" id="headerActions"></div>
+      </section>
+      <section class="kpi-grid" id="kpiGrid"></section>
+      <section class="workspace-card" id="workspaceCard"></section>
+    </main>
+  </div>
+
+  <script src="assets/common.js"></script>
+  <script>
+    const bhRecords = [
+      { id: 'BH-01', emp: 'Nguyễn Minh Anh', empId: 'NV0102', self: true, bhxhNo: '7915024811', baseSalary: '15.000.000 đ', empRate: '10.5% (1.575.000 đ)', status: 'Đang tham gia' },
+      { id: 'BH-02', emp: 'Trần Quốc Bảo', empId: 'NV0118', self: false, bhxhNo: '7914088210', baseSalary: '20.000.000 đ', empRate: '10.5% (2.100.000 đ)', status: 'Đang tham gia' },
+      { id: 'BH-03', emp: 'Đỗ Minh Khang', empId: 'NV0399', self: false, bhxhNo: 'Chờ cấp số', baseSalary: '10.000.000 đ', empRate: 'Báo tăng T12', status: 'Chờ nộp IVAN' }
+    ];
+
+    function render(role) {
+      const ws = document.getElementById('workspaceCard');
+      const kpi = document.getElementById('kpiGrid');
+      const actions = document.getElementById('headerActions');
+
+      if (role === 'MGR' || role === 'ADM') {
+        document.getElementById('scopeChip').textContent = 'Không có quyền truy cập M05';
+        document.getElementById('roleSub').textContent = 'Hồ sơ BHXH & kê khai IVAN chỉ mở cho HR/C&B, Nhân viên (Self) và Lãnh đạo (Read).';
+        actions.innerHTML = ''; kpi.innerHTML = '';
+        HRMApp.renderGuard(ws, { title: 'Giới hạn quyền truy cập Bảo hiểm IVAN (M05)', desc: 'Theo Ma trận RBAC, Quản lý trực tiếp (MGR) và System Admin (ADM) không truy cập dữ liệu bảo hiểm.', switchTo: 'HR', switchLabel: 'Chuyển sang quyền HR / C&B' });
+        return;
+      }
+
+      const scoped = role === 'EMP' ? bhRecords.filter(r => r.self) : bhRecords;
+      document.getElementById('scopeChip').textContent = role === 'HR' ? 'ALL · CRUD & Nộp IVAN' : role === 'EMP' ? 'SELF · Xem quá trình BH' : 'ALL · Báo cáo chi phí BH';
+      document.getElementById('roleSub').textContent = 'Quản lý sổ BHXH, BHYT, BHTN và lập hồ sơ kê khai điện tử (báo tăng/giảm/điều chỉnh) liên thông bảng lương M04.';
+      actions.innerHTML = role === 'HR'
+        ? `<button class="btn btn-primary" onclick="HRMApp.showToast('Đã ký số & gửi hồ sơ báo tăng BHXH qua cổng IVAN!')">Nộp hồ sơ IVAN điện tử</button>`
+        : '';
+
+      kpi.innerHTML = [
+        { label: 'Hồ sơ tham gia BHXH', val: role === 'EMP' ? '1 hồ sơ' : '812', sub: 'Liên thông với Core HR M02' },
+        { label: 'Mức đóng NLĐ (10.5%)', val: role === 'EMP' ? '1.575.000 đ' : '1,42 tỷ', sub: 'Khấu trừ tự động tại M04' },
+        { label: 'Hồ sơ chờ nộp IVAN', val: scoped.filter(x => x.status === 'Chờ nộp IVAN').length, sub: 'Đợt kê khai tháng 12/2026' },
+        { label: 'Trạng thái liên thông', val: 'Đã đồng bộ', sub: 'Cổng BHXH Việt Nam (IVAN)' }
+      ].map(k => `<div class="kpi-card"><div class="kpi-label">${k.label}</div><div class="kpi-val" style="font-size:21px;">${k.val}</div><div class="kpi-sub">${k.sub}</div></div>`).join('');
+
+      ws.innerHTML = `
+        <div class="card-head"><h2>Danh sách Hồ sơ Bảo hiểm xã hội (${scoped.length})</h2></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Mã</th><th>Nhân sự</th><th>Mã số BHXH</th><th>Mức lương đóng BH</th><th>Khấu trừ NLĐ</th><th>Trạng thái</th></tr></thead>
+            <tbody>
+              ${scoped.map(r => `
+                <tr>
+                  <td><span class="req-id">${r.id}</span></td>
+                  <td><strong>${r.emp}</strong><br><small style="color:var(--slate-600);">${r.empId}</small></td>
+                  <td>${r.bhxhNo}</td>
+                  <td><strong>${r.baseSalary}</strong></td>
+                  <td>${r.empRate}</td>
+                  <td><span class="badge ${r.status==='Đang tham gia'?'b-approved':'b-pending'}">${r.status}</span></td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>`;
+    }
+
+    HRMApp.initShell({
+      activeKey: 'insurance',
+      breadcrumb: 'M05. Bảo hiểm IVAN / <strong>M05-02. Kê khai BHXH điện tử</strong>',
+      onRoleChange: render
+    });
+  </script>
+</body>
+</html>

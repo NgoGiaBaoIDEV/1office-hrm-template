@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>1Office (1HRM) — M02 Thông tin nhân sự</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23F25C05'/%3E%3Ctext x='16' y='21' font-family='Segoe UI,Arial' font-size='14' font-weight='800' fill='%23fff' text-anchor='middle'%3E1H%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="assets/common.css" />
+</head>
+<body>
+  <aside class="sidebar" id="appSidebar"></aside>
+  <div class="main-wrap">
+    <header class="topbar" id="appTopbar"></header>
+    <main class="content">
+      <section class="page-header">
+        <div>
+          <div class="ph-title-row">
+            <h1>Thông tin Nhân sự &amp; Hợp đồng lao động</h1>
+            <span class="scr-chip">M02-01</span>
+            <span class="scope-chip" id="scopeChip"></span>
+          </div>
+          <p id="roleSub"></p>
+        </div>
+        <div class="ph-actions" id="headerActions"></div>
+      </section>
+
+      <section class="kpi-grid" id="kpiGrid"></section>
+
+      <section class="workspace-card" id="workspaceCard"></section>
+    </main>
+  </div>
+
+  <!-- Employee Detail Drawer -->
+  <div class="drawer-backdrop" id="drawerBackdrop">
+    <div class="drawer">
+      <div class="drawer-head">
+        <h3 id="drawerTitle">Hồ sơ nhân sự</h3>
+        <button class="btn" onclick="closeDrawer()">Đóng</button>
+      </div>
+      <div class="detail-grid" id="drawerDetails"></div>
+      <div id="drawerContract"></div>
+      <div style="margin-top:auto;"><button class="btn" style="width:100%" onclick="closeDrawer()">Đóng hồ sơ</button></div>
+    </div>
+  </div>
+
+  <!-- Add Employee Modal (HR) -->
+  <div class="modal-backdrop" id="empModal">
+    <div class="modal">
+      <h3>Thêm hồ sơ nhân sự mới (M02-01)</h3>
+      <div class="fg"><label>Họ và tên</label><input type="text" id="eName" placeholder="VD: Bùi Hải Yến" /></div>
+      <div class="fg"><label>Phòng ban</label>
+        <select id="eDept"><option>Kỹ thuật</option><option>Kinh doanh</option><option>Nhân sự</option></select>
+      </div>
+      <div class="fg"><label>Chức danh</label><input type="text" id="eTitle" value="Chuyên viên" /></div>
+      <div class="fg"><label>Email công việc</label><input type="email" id="eEmail" value="nhanvien@1office.demo" /></div>
+      <div class="modal-foot">
+        <button class="btn" onclick="document.getElementById('empModal').classList.remove('open')">Hủy</button>
+        <button class="btn btn-primary" onclick="addEmployee()">Lưu hồ sơ</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/common.js"></script>
+  <script>
+    const employees = [
+      { id: 'NV0102', name: 'Nguyễn Minh Anh', dept: 'Kỹ thuật', title: 'Frontend Developer', email: 'anh.nm@company.vn', phone: '0901 234 567', contract: 'HĐ Không xác định thời hạn', expiry: 'Không thời hạn', status: 'active', account: 'Đã kích hoạt', team: true, self: true },
+      { id: 'NV0118', name: 'Trần Quốc Bảo', dept: 'Kỹ thuật', title: 'Backend Lead', email: 'bao.tq@company.vn', phone: '0902 345 678', contract: 'HĐ 36 tháng (Ký số)', expiry: '15/06/2027', status: 'active', account: 'Đã kích hoạt', team: true, self: false },
+      { id: 'NV0145', name: 'Lê Thu Hương', dept: 'Kỹ thuật', title: 'QA Engineer', email: 'huong.lt@company.vn', phone: '0903 456 789', contract: 'HĐ 12 tháng', expiry: '28/12/2026', status: 'expiring', account: 'Đã kích hoạt', team: true, self: false },
+      { id: 'NV0204', name: 'Phạm Hoàng Nam', dept: 'Kinh doanh', title: 'Trưởng nhóm Sale', email: 'nam.ph@company.vn', phone: '0904 567 890', contract: 'HĐ Không xác định thời hạn', expiry: 'Không thời hạn', status: 'active', account: 'Đã kích hoạt', team: false, self: false },
+      { id: 'NV0311', name: 'Vũ Ngọc Linh', dept: 'Nhân sự', title: 'Chuyên viên C&B', email: 'linh.vn@company.vn', phone: '0905 678 901', contract: 'HĐ 24 tháng (Ký số)', expiry: '01/08/2027', status: 'active', account: 'Đã kích hoạt', team: false, self: false },
+      { id: 'NV0399', name: 'Đỗ Minh Khang', dept: 'Kỹ thuật', title: 'Junior Frontend (Mới)', email: 'khang.dm@company.vn', phone: '0906 789 012', contract: 'HĐ Thử việc 2 tháng', expiry: '10/02/2027', status: 'trial', account: 'Chờ kích hoạt', team: true, self: false }
+    ];
+
+    let currentRole = HRMApp.getRole();
+    let searchKeyword = '';
+    let deptFilter = 'all';
+
+    function render(role) {
+      currentRole = role;
+      const scoped = role === 'MGR' ? employees.filter(e => e.team) : employees;
+
+      const meta = {
+        HR: {
+          scope: 'ALL · Full CRUD + Import Excel',
+          sub: 'Quản lý tập trung hồ sơ gốc, hợp đồng ký số (M02-02), quyết định nhân sự và theo dõi hạn hợp đồng.',
+          actions: `<button class="btn" onclick="HRMApp.showToast('Đã tải mẫu & Import Excel thành công')">Import Excel (X)</button>
+                    <button class="btn btn-primary" onclick="document.getElementById('empModal').classList.add('open')">+ Thêm hồ sơ mới</button>`
+        },
+        MGR: {
+          scope: 'TEAM · Xem hồ sơ Phòng Kỹ thuật',
+          sub: 'Tra cứu thông tin chuyên môn, liên hệ và tình trạng hợp đồng của nhân sự trực thuộc.',
+          actions: `<a class="btn" href="index.html">Xem đơn từ Team (M03-03)</a>`
+        },
+        EMP: {
+          scope: 'SELF + Danh bạ công ty (R/U*)',
+          sub: 'Xem hồ sơ & hợp đồng lao động cá nhân (M02-02), cập nhật thông tin liên hệ và tra cứu danh bạ nội bộ.',
+          actions: `<button class="btn btn-primary" onclick="openDrawer('NV0102')">Xem hồ sơ &amp; HĐ của tôi</button>`
+        },
+        DIR: {
+          scope: 'ALL · Cơ cấu & Hồ sơ toàn Cty (Read)',
+          sub: 'Nắm bắt quy mô nhân sự, biến động thử việc và định biên theo từng phòng ban.',
+          actions: `<a class="btn" href="dashboard.html">Xem Dashboard Điều hành</a>`
+        },
+        ADM: {
+          scope: 'ALL · Kích hoạt User & Sơ đồ tổ chức',
+          sub: 'Quản lý trạng thái tài khoản đăng nhập (M10-02) và sơ đồ phòng ban; thông tin hợp đồng/lương được ẩn để bảo mật.',
+          actions: `<a class="btn btn-dark" href="settings.html">Cấu hình Nhóm User (M10-01)</a>`
+        }
+      }[role];
+
+      document.getElementById('scopeChip').textContent = meta.scope;
+      document.getElementById('roleSub').textContent = meta.sub;
+      document.getElementById('headerActions').innerHTML = meta.actions;
+
+      document.getElementById('kpiGrid').innerHTML = [
+        { label: 'Nhân sự hiển thị', val: scoped.length, sub: role === 'MGR' ? 'Phạm vi Phòng Kỹ thuật' : 'Dữ liệu Core HR (M02)' },
+        { label: 'Đang thử việc', val: scoped.filter(e => e.status === 'trial').length, sub: 'Theo dõi đánh giá thử việc' },
+        { label: 'HĐ sắp hết hạn', val: scoped.filter(e => e.status === 'expiring').length, sub: 'Cảnh báo tự động trước 30 ngày' },
+        { label: 'Tài khoản chờ kích hoạt', val: scoped.filter(e => e.account === 'Chờ kích hoạt').length, sub: 'Liên kết Admin (M10-02)' }
+      ].map(k => `<div class="kpi-card"><div class="kpi-label">${k.label}</div><div class="kpi-val">${k.val}</div><div class="kpi-sub">${k.sub}</div></div>`).join('');
+
+      const filtered = scoped.filter(e => {
+        if (deptFilter !== 'all' && e.dept !== deptFilter) return false;
+        if (searchKeyword) {
+          const t = `${e.id} ${e.name} ${e.dept} ${e.title} ${e.email}`.toLowerCase();
+          if (!t.includes(searchKeyword.toLowerCase())) return false;
+        }
+        return true;
+      });
+
+      const statusBadge = {
+        active: '<span class="badge b-approved">Chính thức</span>',
+        trial: '<span class="badge b-info">Thử việc</span>',
+        expiring: '<span class="badge b-pending">Sắp hết HĐ</span>'
+      };
+
+      const hideSensitive = (role === 'ADM' || role === 'EMP');
+      document.getElementById('workspaceCard').innerHTML = `
+        <div class="filter-bar">
+          <div style="font-weight:700;color:var(--navy);">Danh sách Hồ sơ Nhân sự (${filtered.length})</div>
+          <div class="filter-controls">
+            <input class="input" id="empSearch" value="${searchKeyword.replace(/"/g, '&quot;')}" placeholder="Tìm mã NV, tên, chức danh..." oninput="onEmpSearch(this)" />
+            <select class="select" onchange="deptFilter=this.value;render(currentRole)">
+              <option value="all" ${deptFilter==='all'?'selected':''}>Tất cả phòng ban</option>
+              <option value="Kỹ thuật" ${deptFilter==='Kỹ thuật'?'selected':''}>Kỹ thuật</option>
+              <option value="Kinh doanh" ${deptFilter==='Kinh doanh'?'selected':''}>Kinh doanh</option>
+              <option value="Nhân sự" ${deptFilter==='Nhân sự'?'selected':''}>Nhân sự</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Mã NV</th><th>Họ tên &amp; Email</th><th>Phòng ban</th><th>Chức danh</th>
+                <th>${role === 'ADM' ? 'Tài khoản (M10-02)' : 'Hợp đồng (M02-02)'}</th>
+                <th>Trạng thái</th><th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${filtered.map(e => {
+                const init = e.name.split(' ').slice(-2).map(w => w[0]).join('');
+                const col5 = role === 'ADM'
+                  ? `<span class="badge ${e.account==='Đã kích hoạt'?'b-approved':'b-pending'}">${e.account}</span>`
+                  : (hideSensitive && !e.self)
+                    ? `<span style="color:#94A3B8;font-size:12px;">Ẩn (Bảo mật HĐ)</span>`
+                    : `<span>${e.contract}</span>`;
+                let act = `<button class="btn-xs btn-cancel" onclick="event.stopPropagation();openDrawer('${e.id}')">Chi tiết</button>`;
+                if (role === 'ADM' && e.account === 'Chờ kích hoạt') {
+                  act = `<button class="btn-xs btn-ok" onclick="event.stopPropagation();activateUser('${e.id}')">Kích hoạt User</button>`;
+                } else if (role === 'EMP' && e.self) {
+                  act = `<button class="btn-xs btn-ok" onclick="event.stopPropagation();HRMApp.showToast('Đã lưu cập nhật thông tin liên hệ cá nhân')">Cập nhật Self</button>`;
+                }
+                return `
+                  <tr class="clickable" onclick="openDrawer('${e.id}')">
+                    <td><span class="req-id">${e.id}</span></td>
+                    <td><div class="emp-cell"><div class="avatar">${init}</div><div><strong>${e.name}</strong><small>${e.email}</small></div></div></td>
+                    <td>${e.dept}</td>
+                    <td>${e.title}</td>
+                    <td>${col5}</td>
+                    <td>${statusBadge[e.status]}</td>
+                    <td>${act}</td>
+                  </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>`;
+    }
+
+    window.onEmpSearch = (el) => {
+      const pos = el.selectionStart ?? el.value.length;
+      searchKeyword = el.value;
+      render(currentRole);
+      const next = document.getElementById('empSearch');
+      if (next) { next.focus(); next.setSelectionRange(pos, pos); }
+    };
+
+    window.activateUser = (id) => {
+      const e = employees.find(x => x.id === id);
+      if (e) { e.account = 'Đã kích hoạt'; HRMApp.showToast(`Đã kích hoạt tài khoản đăng nhập cho ${e.name}`); render(currentRole); }
+    };
+
+    window.addEmployee = () => {
+      const name = document.getElementById('eName').value.trim() || 'Nhân sự mới';
+      const dept = document.getElementById('eDept').value;
+      const title = document.getElementById('eTitle').value.trim() || 'Chuyên viên';
+      const email = document.getElementById('eEmail').value.trim();
+      const id = `NV0${400 + employees.length}`;
+      employees.unshift({ id, name, dept, title, email, phone: '0909 000 111', contract: 'HĐ Thử việc 2 tháng', expiry: '16/02/2027', status: 'trial', account: 'Chờ kích hoạt', team: dept === 'Kỹ thuật', self: false });
+      document.getElementById('eName').value = '';
+      document.getElementById('empModal').classList.remove('open');
+      HRMApp.showToast(`Đã tạo hồ sơ ${id} - ${name}`);
+      render(currentRole);
+    };
+
+    window.openDrawer = (id) => {
+      const e = employees.find(x => x.id === id);
+      if (!e) return;
+      const canSeeContract = (currentRole === 'HR' || currentRole === 'DIR' || (currentRole === 'EMP' && e.self));
+      document.getElementById('drawerTitle').textContent = `Hồ sơ ${e.id} · ${e.name}`;
+      document.getElementById('drawerDetails').innerHTML = `
+        <div class="detail-row"><span>Phòng ban:</span><strong>${e.dept}</strong></div>
+        <div class="detail-row"><span>Chức danh:</span><strong>${e.title}</strong></div>
+        <div class="detail-row"><span>Email:</span><strong>${e.email}</strong></div>
+        <div class="detail-row"><span>Điện thoại:</span><strong>${e.phone}</strong></div>
+        <div class="detail-row"><span>Tài khoản hệ thống:</span><strong>${e.account}</strong></div>`;
+      document.getElementById('drawerContract').innerHTML = canSeeContract ? `
+        <div class="detail-grid">
+          <strong style="color:var(--orange-hover);">Thông tin Hợp đồng lao động (M02-02)</strong>
+          <div class="detail-row"><span>Loại hợp đồng:</span><strong>${e.contract}</strong></div>
+          <div class="detail-row"><span>Ngày hết hạn:</span><strong>${e.expiry}</strong></div>
+        </div>` : `
+        <div class="detail-grid">
+          <span style="color:var(--slate-600);">Chi tiết hợp đồng &amp; bảo mật nhân sự được ẩn theo phân quyền RBAC của vai trò <b>${currentRole}</b>.</span>
+        </div>`;
+      document.getElementById('drawerBackdrop').classList.add('open');
+    };
+    window.closeDrawer = () => document.getElementById('drawerBackdrop').classList.remove('open');
+    document.getElementById('drawerBackdrop').onclick = (e) => { if (e.target.id === 'drawerBackdrop') closeDrawer(); };
+
+    HRMApp.initShell({
+      activeKey: 'employees',
+      breadcrumb: 'M02. Thông tin nhân sự / <strong>M02-01. Danh sách Hồ sơ</strong>',
+      onRoleChange: render
+    });
+  </script>
+</body>
+</html>

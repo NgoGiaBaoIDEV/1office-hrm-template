@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>1Office (1HRM) — M10 Cài đặt &amp; Phân quyền RBAC</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23F25C05'/%3E%3Ctext x='16' y='21' font-family='Segoe UI,Arial' font-size='14' font-weight='800' fill='%23fff' text-anchor='middle'%3E1H%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="assets/common.css" />
+</head>
+<body>
+  <aside class="sidebar" id="appSidebar"></aside>
+  <div class="main-wrap">
+    <header class="topbar" id="appTopbar"></header>
+    <main class="content">
+      <section class="page-header">
+        <div>
+          <div class="ph-title-row">
+            <h1>Cài đặt Hệ thống &amp; Nhóm người dùng (RBAC)</h1>
+            <span class="scr-chip">M10-01</span>
+            <span class="scope-chip" id="scopeChip"></span>
+          </div>
+          <p id="roleSub"></p>
+        </div>
+        <div class="ph-actions" id="headerActions"></div>
+      </section>
+      <section class="kpi-grid" id="kpiGrid"></section>
+      <section class="workspace-card" id="workspaceCard"></section>
+    </main>
+  </div>
+
+  <script src="assets/common.js"></script>
+  <script>
+    const groups = [
+      { code: 'ADM', name: 'System Admin (Quản trị tối cao)', users: 2, scope: 'ALL · Hệ thống', perms: 'Sơ đồ tổ chức, Tạo User, Nhóm RBAC, 2FA/SSO, Workflow (Ẩn lương)' },
+      { code: 'HR', name: 'Nhóm Nhân sự & C&B (HR)', users: 14, scope: 'ALL · Toàn bộ 1HRM', perms: 'Full CRUDX trên M01–M09, Cấu hình quy trình duyệt HR' },
+      { code: 'MGR', name: 'Nhóm Quản lý trực tiếp (MSS)', users: 58, scope: 'TEAM · Phòng ban trực thuộc', perms: 'Đề xuất tuyển (M01), Xem HS Team (M02), Duyệt đơn (M03), Chấm KPI/OKR' },
+      { code: 'EMP', name: 'Nhóm Nhân viên (ESS)', users: 742, scope: 'SELF · Cá nhân', perms: 'Tạo đơn (M03), Xem phiếu lương (M04), Xem HĐ/BH, Tự ĐG & Học (M09)' },
+      { code: 'DIR', name: 'Nhóm Ban Lãnh đạo (Director)', users: 7, scope: 'ALL · Điều hành & Duyệt', perms: 'Dashboard BI, Duyệt định biên (M01), Duyệt chi lương (M04), OKR Cty' }
+    ];
+
+    function render(role) {
+      const ws = document.getElementById('workspaceCard');
+      const kpi = document.getElementById('kpiGrid');
+      const actions = document.getElementById('headerActions');
+
+      if (role !== 'ADM' && role !== 'HR') {
+        document.getElementById('scopeChip').textContent = 'Chỉ dành cho System Admin / HR';
+        document.getElementById('roleSub').textContent = 'Khu vực cấu hình Nhóm người dùng & Quy trình phê duyệt động.';
+        actions.innerHTML = ''; kpi.innerHTML = '';
+        HRMApp.renderGuard(ws, { title: 'Giới hạn quyền truy cập Cài đặt Hệ thống (M10)', desc: 'Chỉ System Admin (ADM) quản trị Nhóm người dùng RBAC và HR Admin cấu hình quy trình nghiệp vụ HR.', switchTo: 'ADM', switchLabel: 'Chuyển sang quyền System Admin (ADM)' });
+        return;
+      }
+
+      document.getElementById('scopeChip').textContent = role === 'ADM' ? 'ALL · Full Admin RBAC' : 'HRM · Cấu hình quy trình HR';
+      document.getElementById('roleSub').textContent = 'Cài đặt hệ thống → Hệ thống → Nhóm người dùng: thiết lập 3 lớp phân quyền của 1Office (Sơ đồ tổ chức, Nhóm User, Workflow).';
+      actions.innerHTML = role === 'ADM'
+        ? `<button class="btn btn-primary" onclick="HRMApp.showToast('Đã lưu cấu hình phân quyền RBAC cho 5 Nhóm người dùng')">Lưu cấu hình RBAC</button>`
+        : `<button class="btn btn-primary" onclick="HRMApp.showToast('Đã cập nhật quy trình duyệt đơn nghỉ phép 2 cấp')">Cập nhật Workflow HR</button>`;
+
+      kpi.innerHTML = [
+        { label: 'Nhóm người dùng', val: '5 nhóm', sub: 'Khớp 100% Ma trận RBAC' },
+        { label: 'Tổng tài khoản kích hoạt', val: '823', sub: 'M10-02 Quản lý truy cập' },
+        { label: 'Quy trình duyệt động', val: '6 luồng', sub: 'Đơn từ, Tuyển dụng, Lương, HĐ' },
+        { label: 'Bảo mật nâng cao', val: '2FA + SSO', sub: 'Google Workspace / Microsoft' }
+      ].map(k => `<div class="kpi-card"><div class="kpi-label">${k.label}</div><div class="kpi-val">${k.val}</div><div class="kpi-sub">${k.sub}</div></div>`).join('');
+
+      ws.innerHTML = `
+        <div class="card-head">
+          <h2>Danh sách Nhóm người dùng &amp; Quyền hạn 1HRM (M10-01)</h2>
+          <a class="btn" href="sitemap.html">Đối chiếu Ma trận Sitemap →</a>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Mã nhóm</th><th>Tên Nhóm người dùng</th><th>Số User</th><th>Phạm vi (Scope)</th><th>Quyền hạn phân hệ 1HRM</th><th>Trạng thái</th></tr></thead>
+            <tbody>
+              ${groups.map(g => `
+                <tr>
+                  <td><span class="badge b-adm">${g.code}</span></td>
+                  <td><strong>${g.name}</strong></td>
+                  <td>${g.users}</td>
+                  <td><strong>${g.scope}</strong></td>
+                  <td>${g.perms}</td>
+                  <td><span class="badge b-approved">Đang áp dụng</span></td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>`;
+    }
+
+    HRMApp.initShell({
+      activeKey: 'settings',
+      breadcrumb: 'M10. Cài đặt hệ thống / <strong>M10-01. Nhóm người dùng &amp; RBAC</strong>',
+      onRoleChange: render
+    });
+  </script>
+</body>
+</html>

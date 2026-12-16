@@ -3,619 +3,37 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>1Office (1HRM) Page Template — M03-03 Quản lý Đơn từ</title>
-  <meta name="description" content="Master Page Template cho Webapp HRM tham chiếu 1Office (1HRM) — M03-03 Quản lý Đơn từ trực tuyến & Phân quyền RBAC 5 vai trò." />
+  <title>1Office (1HRM) — M03-03 Quản lý Đơn từ trực tuyến</title>
+  <meta name="description" content="M03-03 Quản lý Đơn từ trực tuyến (Phép, OT, Nghỉ bù) — Webapp HRM tham chiếu 1Office (1HRM)." />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23F25C05'/%3E%3Ctext x='16' y='21' font-family='Segoe UI,Arial' font-size='14' font-weight='800' fill='%23fff' text-anchor='middle'%3E1H%3C/text%3E%3C/svg%3E" />
-  <style>
-    :root {
-      --orange: #F25C05;
-      --orange-hover: #D94E04;
-      --orange-soft: #FFF7ED;
-      --navy: #0F172A;
-      --slate-800: #1E293B;
-      --slate-700: #334155;
-      --slate-600: #475569;
-      --slate-400: #94A3B8;
-      --border: #E2E8F0;
-      --bg: #F8FAFC;
-      --card: #FFFFFF;
-      --ok-bg: #DCFCE7;
-      --ok-fg: #166534;
-      --warn-bg: #FFEDD5;
-      --warn-fg: #9A3412;
-      --err-bg: #FEE2E2;
-      --err-fg: #991B1B;
-      --info-bg: #E0F2FE;
-      --info-fg: #075985;
-      --shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--slate-800);
-      min-height: 100vh;
-      display: flex;
-      font-size: 13.5px;
-    }
-
-    /* SLOT 1: SIDEBAR NAVIGATION */
-    .sidebar {
-      width: 256px;
-      background: var(--navy);
-      color: #fff;
-      display: flex;
-      flex-direction: column;
-      flex-shrink: 0;
-      padding: 16px 12px;
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 4px 8px 16px;
-      border-bottom: 1px solid rgba(255,255,255,0.12);
-      margin-bottom: 10px;
-    }
-    .brand-mark {
-      width: 34px;
-      height: 34px;
-      border-radius: 8px;
-      background: linear-gradient(135deg, var(--orange), #FB923C);
-      display: grid;
-      place-items: center;
-      font-weight: 800;
-      font-size: 14px;
-      color: #fff;
-      flex-shrink: 0;
-    }
-    .brand-info strong { display: block; font-size: 14.5px; letter-spacing: -0.2px; }
-    .brand-info span { font-size: 11px; color: #94A3B8; }
-
-    .nav-sec {
-      font-size: 10px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.7px;
-      color: #64748B;
-      padding: 10px 10px 4px;
-    }
-    .nav-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 8px 10px;
-      border-radius: 7px;
-      font-size: 12.8px;
-      color: #CBD5E1;
-      cursor: pointer;
-      margin-bottom: 2px;
-      transition: all 0.15s ease;
-    }
-    .nav-item:hover { background: var(--slate-800); color: #fff; }
-    .nav-item.active {
-      background: var(--orange);
-      color: #fff;
-      font-weight: 600;
-      box-shadow: 0 4px 12px rgba(242, 92, 5, 0.35);
-    }
-    .nav-item.hidden-role { display: none; }
-    .nav-code {
-      font-family: Consolas, monospace;
-      font-size: 10px;
-      opacity: 0.75;
-      margin-right: 4px;
-    }
-    .nav-badge {
-      background: rgba(255,255,255,0.2);
-      color: #fff;
-      font-size: 10.5px;
-      font-weight: 700;
-      padding: 1px 7px;
-      border-radius: 999px;
-    }
-
-    .sidebar-foot {
-      margin-top: auto;
-      padding-top: 12px;
-      border-top: 1px solid rgba(255,255,255,0.12);
-      font-size: 11.5px;
-      color: #94A3B8;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .ref-pill {
-      display: block;
-      text-align: center;
-      padding: 8px 10px;
-      border-radius: 7px;
-      background: rgba(255,255,255,0.08);
-      color: #E2E8F0;
-      text-decoration: none;
-      font-weight: 600;
-      font-size: 12px;
-    }
-    .ref-pill:hover { background: rgba(255,255,255,0.16); }
-
-    /* MAIN SHELL */
-    .main-wrap {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-    }
-
-    /* SLOT 2: TOPBAR */
-    .topbar {
-      background: var(--card);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 24px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-    .crumb { font-size: 12.5px; color: var(--slate-600); }
-    .crumb code {
-      background: #F1F5F9;
-      padding: 2px 6px;
-      border-radius: 4px;
-      font-family: Consolas, monospace;
-      color: var(--orange-hover);
-      font-weight: 700;
-      font-size: 11.5px;
-    }
-    .crumb strong { color: var(--navy); }
-    .topbar-right {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
-    .role-box {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      background: var(--orange-soft);
-      border: 1px solid #FDBA74;
-      padding: 5px 10px;
-      border-radius: 8px;
-      font-size: 12.5px;
-    }
-    .role-box label { font-weight: 700; color: var(--navy); }
-    .role-box select {
-      border: none;
-      background: transparent;
-      color: var(--orange-hover);
-      font-weight: 700;
-      font-size: 12.8px;
-      outline: none;
-      cursor: pointer;
-    }
-
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 7px 13px;
-      border-radius: 7px;
-      font-size: 12.8px;
-      font-weight: 600;
-      border: 1px solid var(--border);
-      background: #fff;
-      color: var(--slate-800);
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-    .btn:hover { background: #F1F5F9; }
-    .btn-primary { background: var(--orange); border-color: var(--orange); color: #fff; }
-    .btn-primary:hover { background: var(--orange-hover); }
-    .btn-dark { background: var(--navy); border-color: var(--navy); color: #fff; }
-    .btn-dark:hover { background: var(--slate-700); }
-
-    /* CONTENT CONTAINER */
-    .content {
-      padding: 20px 24px 36px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    /* SLOT 3: PAGE HEADER */
-    .page-header {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px 20px;
-      box-shadow: var(--shadow);
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-    }
-    .ph-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-    .ph-title-row h1 { font-size: 20px; color: var(--navy); font-weight: 800; }
-    .scr-chip {
-      font-family: Consolas, monospace;
-      font-size: 11px;
-      font-weight: 700;
-      background: var(--navy);
-      color: #FDBA74;
-      padding: 2px 8px;
-      border-radius: 5px;
-    }
-    .scope-chip {
-      font-size: 11.5px;
-      font-weight: 700;
-      padding: 2px 10px;
-      border-radius: 999px;
-      background: var(--info-bg);
-      color: var(--info-fg);
-    }
-    .page-header p { font-size: 13px; color: var(--slate-600); margin-top: 4px; }
-    .ph-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-
-    /* SLOT 4: KPI SUMMARY GRID */
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 14px;
-    }
-    @media (max-width: 1080px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
-    @media (max-width: 680px) {
-      body { flex-direction: column; }
-      .sidebar { width: 100%; }
-      .kpi-grid { grid-template-columns: 1fr; }
-    }
-    .kpi-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-left: 4px solid var(--orange);
-      border-radius: 10px;
-      padding: 14px 16px;
-      box-shadow: var(--shadow);
-    }
-    .kpi-label { font-size: 12px; font-weight: 600; color: var(--slate-600); }
-    .kpi-val { font-size: 24px; font-weight: 800; color: var(--navy); margin: 4px 0 2px; }
-    .kpi-sub { font-size: 11.5px; color: var(--orange-hover); font-weight: 600; }
-
-    /* SLOT 5 & 6: FILTER TOOLBAR + DATA TABLE */
-    .workspace-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      box-shadow: var(--shadow);
-      overflow: hidden;
-    }
-    .filter-bar {
-      padding: 12px 16px;
-      background: #F8FAFC;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-    }
-    .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
-    .tab-btn {
-      padding: 6px 12px;
-      border-radius: 7px;
-      border: 1px solid transparent;
-      background: transparent;
-      font-size: 12.5px;
-      font-weight: 600;
-      color: var(--slate-600);
-      cursor: pointer;
-    }
-    .tab-btn.active {
-      background: var(--orange-soft);
-      border-color: #FDBA74;
-      color: var(--orange-hover);
-    }
-    .filter-controls { display: flex; flex-wrap: wrap; gap: 8px; }
-    .input, .select {
-      padding: 7px 10px;
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      font-size: 12.8px;
-      background: #fff;
-      color: var(--slate-800);
-      outline: none;
-    }
-    .input:focus, .select:focus { border-color: var(--orange); }
-
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td {
-      padding: 11px 14px;
-      border-bottom: 1px solid var(--border);
-      text-align: left;
-      vertical-align: middle;
-    }
-    th {
-      background: #F8FAFC;
-      color: var(--slate-600);
-      font-size: 11.5px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.4px;
-      white-space: nowrap;
-    }
-    tbody tr { cursor: pointer; transition: background 0.12s ease; }
-    tbody tr:hover td { background: #FFFBF7; }
-    tbody tr:last-child td { border-bottom: none; }
-
-    .req-id { font-family: Consolas, monospace; font-weight: 700; color: var(--orange-hover); font-size: 12px; }
-    .emp-cell { display: flex; align-items: center; gap: 9px; }
-    .avatar {
-      width: 30px; height: 30px;
-      border-radius: 50%;
-      background: var(--orange-soft);
-      border: 1px solid #FDBA74;
-      color: var(--orange-hover);
-      font-weight: 700;
-      font-size: 11px;
-      display: grid; place-items: center;
-      flex-shrink: 0;
-    }
-    .emp-cell small { display: block; font-size: 11px; color: var(--slate-600); }
-
-    .badge {
-      display: inline-block;
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-size: 11.5px;
-      font-weight: 700;
-      white-space: nowrap;
-    }
-    .b-pending { background: var(--warn-bg); color: var(--warn-fg); }
-    .b-approved { background: var(--ok-bg); color: var(--ok-fg); }
-    .b-rejected { background: var(--err-bg); color: var(--err-fg); }
-
-    .row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
-    .btn-xs {
-      padding: 4px 9px;
-      border-radius: 5px;
-      font-size: 11.5px;
-      font-weight: 700;
-      border: 1px solid transparent;
-      cursor: pointer;
-    }
-    .btn-ok { background: var(--ok-bg); color: var(--ok-fg); }
-    .btn-no { background: var(--err-bg); color: var(--err-fg); }
-    .btn-cancel { background: #F1F5F9; color: var(--slate-600); border-color: var(--border); }
-
-    .table-foot {
-      padding: 11px 16px;
-      background: #F8FAFC;
-      border-top: 1px solid var(--border);
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      font-size: 12px;
-      color: var(--slate-600);
-    }
-
-    /* Admin Guard Banner */
-    .guard-box {
-      padding: 36px 24px;
-      text-align: center;
-    }
-    .guard-box h2 { font-size: 17px; color: var(--navy); margin-bottom: 6px; }
-    .guard-box p { font-size: 13px; color: var(--slate-600); max-width: 560px; margin: 0 auto 14px; }
-
-    /* SLOT 7: SLIDE-OVER DETAIL DRAWER */
-    .drawer-backdrop {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.45);
-      z-index: 60;
-      justify-content: flex-end;
-    }
-    .drawer-backdrop.open { display: flex; }
-    .drawer {
-      width: 100%;
-      max-width: 430px;
-      background: #fff;
-      height: 100%;
-      padding: 22px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      overflow-y: auto;
-      box-shadow: -8px 0 30px rgba(15, 23, 42, 0.2);
-    }
-    .drawer-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding-bottom: 12px;
-      border-bottom: 1px solid var(--border);
-    }
-    .drawer-head h3 { font-size: 16px; color: var(--navy); }
-    .detail-grid {
-      background: #F8FAFC;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px 14px;
-      display: grid;
-      gap: 8px;
-      font-size: 13px;
-    }
-    .detail-row { display: flex; justify-content: space-between; gap: 10px; }
-    .detail-row span { color: var(--slate-600); }
-    .timeline {
-      border-left: 2px solid var(--orange);
-      padding-left: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      font-size: 12.5px;
-    }
-    .tl-item strong { display: block; color: var(--navy); }
-    .tl-item small { color: var(--slate-600); }
-
-    /* MODAL CREATE */
-    .modal-backdrop {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.48);
-      place-items: center;
-      z-index: 70;
-      padding: 16px;
-    }
-    .modal-backdrop.open { display: grid; }
-    .modal {
-      background: #fff;
-      width: 100%;
-      max-width: 460px;
-      border-radius: 12px;
-      padding: 20px;
-      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
-    }
-    .modal h3 { font-size: 16px; color: var(--navy); margin-bottom: 12px; }
-    .fg { margin-bottom: 11px; }
-    .fg label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px; color: var(--slate-700); }
-    .fg input, .fg select, .fg textarea {
-      width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 7px; font-size: 13px; font-family: inherit;
-    }
-    .modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
-
-    /* Toast */
-    .toast {
-      position: fixed;
-      bottom: 20px;
-      right: 20px;
-      background: var(--navy);
-      color: #fff;
-      padding: 10px 16px;
-      border-radius: 8px;
-      border-left: 4px solid var(--orange);
-      font-size: 13px;
-      font-weight: 600;
-      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
-      display: none;
-      z-index: 90;
-    }
-    .toast.show { display: block; }
-
-    @media print {
-      @page { size: A4 landscape; margin: 7mm; }
-      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-      .topbar-right, .ref-pill { display: none !important; }
-      .sidebar { width: 215px; }
-      .content { padding: 12px 14px; gap: 10px; }
-      .page-header, .kpi-card, .workspace-card { box-shadow: none; }
-    }
-  </style>
+  <link rel="stylesheet" href="assets/common.css" />
 </head>
 <body>
-  <!-- SLOT 1: MASTER APP-SHELL SIDEBAR (SYNCED WITH 1OFFICE 1HRM SITEMAP) -->
-  <aside class="sidebar">
-    <div class="brand">
-      <div class="brand-mark">1H</div>
-      <div class="brand-info">
-        <strong>1Office · 1HRM</strong>
-        <span>Template Chuẩn M03-03</span>
-      </div>
-    </div>
+  <aside class="sidebar" id="appSidebar"></aside>
 
-    <div class="nav-sec">M00 · Nền tảng</div>
-    <div class="nav-item" data-roles="ADM,HR,MGR,EMP,DIR" onclick="showToast('Điều hướng: M00-02 Dashboard Tổng quan (/hrm/dashboard)')">
-      <span><span class="nav-code">M00-02</span>Dashboard</span>
-    </div>
-
-    <div class="nav-sec">Vận hành &amp; Nhân sự</div>
-    <div class="nav-item" data-roles="HR,MGR,DIR" onclick="showToast('Điều hướng: M01 Tuyển dụng')">
-      <span><span class="nav-code">M01</span>Tuyển dụng</span>
-    </div>
-    <div class="nav-item" data-roles="HR,MGR,EMP,DIR" onclick="showToast('Điều hướng: M02 Thông tin nhân sự')">
-      <span><span class="nav-code">M02</span>Thông tin nhân sự</span>
-    </div>
-    <div class="nav-item active" data-roles="ADM,HR,MGR,EMP,DIR">
-      <span><span class="nav-code">M03-03</span>Đơn từ &amp; Chấm công</span>
-      <span class="nav-badge" id="sidePending">0</span>
-    </div>
-    <div class="nav-item" data-roles="HR,EMP,DIR" onclick="showToast('Điều hướng: M04 Quản lý tiền lương')">
-      <span><span class="nav-code">M04</span>Tiền lương</span>
-    </div>
-    <div class="nav-item" data-roles="HR,EMP,DIR" onclick="showToast('Điều hướng: M05 Bảo hiểm IVAN')">
-      <span><span class="nav-code">M05</span>Bảo hiểm IVAN</span>
-    </div>
-
-    <div class="nav-sec">Phát triển &amp; Hệ thống</div>
-    <div class="nav-item" data-roles="HR,MGR,EMP,DIR" onclick="showToast('Điều hướng: M06-M08 Đánh giá / KPI / OKR')">
-      <span><span class="nav-code">M06-08</span>Đánh giá · KPI · OKR</span>
-    </div>
-    <div class="nav-item" data-roles="HR,MGR,EMP,DIR" onclick="showToast('Điều hướng: M09 Quản lý đào tạo')">
-      <span><span class="nav-code">M09</span>Đào tạo</span>
-    </div>
-    <div class="nav-item" data-roles="ADM,HR" onclick="showToast('Điều hướng: M10 Cài đặt & Phân quyền RBAC')">
-      <span><span class="nav-code">M10</span>Cài đặt &amp; RBAC</span>
-    </div>
-
-    <div class="sidebar-foot">
-      <div>Page mẫu thuộc Sitemap 1HRM</div>
-      <a class="ref-pill" href="sitemap.html">← Xem lại Sitemap &amp; RBAC</a>
-    </div>
-  </aside>
-
-  <!-- MAIN SHELL -->
   <div class="main-wrap">
-    <!-- SLOT 2: TOPBAR & ROLE SWITCHER -->
-    <header class="topbar">
-      <div class="crumb">
-        <code>1HRM</code> / M03. Quản lý chấm công / <strong>M03-03. Đơn từ trực tuyến</strong>
-      </div>
-      <div class="topbar-right">
-        <div class="role-box">
-          <label for="roleSelect">Vai trò:</label>
-          <select id="roleSelect">
-            <option value="MGR">MGR · Quản lý trực tiếp (Team)</option>
-            <option value="EMP">EMP · Nhân viên (ESS - Self)</option>
-            <option value="HR">HR · Nhân sự &amp; C&amp;B (All)</option>
-            <option value="DIR">DIR · Ban Lãnh đạo (Read)</option>
-            <option value="ADM">ADM · System Admin (Rule)</option>
-          </select>
-        </div>
-      </div>
-    </header>
+    <header class="topbar" id="appTopbar"></header>
 
     <main class="content">
-      <!-- PAGE HEADER & PRIMARY ACTIONS -->
       <section class="page-header">
         <div>
           <div class="ph-title-row">
             <h1>Quản lý Đơn từ trực tuyến (Phép, OT, Nghỉ bù)</h1>
             <span class="scr-chip">M03-03</span>
-            <span class="scope-chip" id="scopeChip">TEAM · Phòng Kỹ thuật</span>
+            <span class="scope-chip" id="scopeChip"></span>
           </div>
-          <p id="roleSub">Phê duyệt đơn xin nghỉ phép, làm thêm giờ (OT), nghỉ bù, giải trình công của đội ngũ trực thuộc.</p>
+          <p id="roleSub"></p>
         </div>
         <div class="ph-actions" id="headerActions"></div>
       </section>
 
-      <!-- KPI SUMMARY GRID -->
       <section class="kpi-grid" id="kpiGrid"></section>
 
-      <!-- FILTER TOOLBAR + DATA TABLE -->
-      <section class="workspace-card" id="workspaceCard">
-        <div id="workspaceInner"></div>
-      </section>
+      <section class="workspace-card" id="workspaceCard"></section>
     </main>
   </div>
 
-  <!-- SLOT 7: SLIDE-OVER DETAIL DRAWER -->
+  <!-- Detail Drawer -->
   <div class="drawer-backdrop" id="drawerBackdrop">
     <div class="drawer">
       <div class="drawer-head">
@@ -631,7 +49,7 @@
     </div>
   </div>
 
-  <!-- MODAL TẠO ĐƠN (ESS) -->
+  <!-- Create Request Modal -->
   <div class="modal-backdrop" id="createModal">
     <div class="modal">
       <h3>Tạo đơn từ mới (M03-03 · Cổng ESS)</h3>
@@ -659,8 +77,7 @@
     </div>
   </div>
 
-  <div class="toast" id="toast"></div>
-
+  <script src="assets/common.js"></script>
   <script>
     const requests = [
       { code: 'DON-2612-01', emp: 'Nguyễn Minh Anh', empId: 'NV0102', dept: 'Kỹ thuật', team: true, self: true, type: 'Nghỉ phép năm', time: '16/12/2026 (1.0 ngày)', reason: 'Giải quyết việc gia đình', status: 'pending', created: '15/12/2026 09:15' },
@@ -671,7 +88,7 @@
       { code: 'DON-2612-06', emp: 'Vũ Ngọc Linh', empId: 'NV0311', dept: 'Nhân sự', team: false, self: false, type: 'Nghỉ phép năm', time: '09/12/2026 (0.5 ngày)', reason: 'Khám sức khỏe định kỳ', status: 'rejected', created: '08/12/2026 16:30' }
     ];
 
-    let currentRole = 'MGR';
+    let currentRole = HRMApp.getRole();
     let currentTab = 'all';
     let searchKeyword = '';
     let typeFilter = 'all';
@@ -682,7 +99,7 @@
         scope: 'TEAM · Phòng Kỹ thuật (R/U/A)',
         sub: 'Phê duyệt đơn xin nghỉ phép, làm thêm giờ (OT), nghỉ bù, giải trình công của đội ngũ trực thuộc.',
         actions: `
-          <button class="btn" onclick="showToast('Mở màn hình M03-02: Phân ca Team')">Xếp ca Team (M03-02)</button>
+          <button class="btn" onclick="HRMApp.showToast('Chuyển cấu hình ca M03-02 cho Phòng Kỹ thuật')">Xếp ca Team (M03-02)</button>
           <button class="btn btn-primary" onclick="approveAllPending()">Duyệt nhanh tất cả</button>
         `,
         kpis: (rows) => [
@@ -707,8 +124,8 @@
         scope: 'ALL · Toàn công ty (CRUDX)',
         sub: 'Giám sát đơn từ toàn doanh nghiệp, đối soát công thực tế và đồng bộ dữ liệu sang Bảng lương (M04-02).',
         actions: `
-          <button class="btn" onclick="showToast('Xuất Excel danh sách đơn từ & đối soát công')">Xuất Excel (X)</button>
-          <button class="btn btn-primary" onclick="showToast('Đã đồng bộ toàn bộ đơn đã duyệt sang Bảng lương M04-02!')">Đồng bộ Payroll (M04-02) →</button>
+          <button class="btn" onclick="HRMApp.showToast('Đã xuất Excel danh sách đơn từ & đối soát công')">Xuất Excel (X)</button>
+          <a class="btn btn-primary" href="payroll.html">Đồng bộ Payroll (M04-02) →</a>
         `,
         kpis: (rows) => [
           { label: 'Tổng đơn toàn công ty', val: rows.length, sub: 'Kỳ công tháng 12/2026' },
@@ -720,7 +137,7 @@
       DIR: {
         scope: 'ALL · Ban Lãnh đạo (Read-Only)',
         sub: 'Theo dõi tổng quan tình hình nghỉ phép, làm thêm giờ và tuân thủ kỷ luật chấm công toàn công ty.',
-        actions: `<button class="btn" onclick="showToast('Mở báo cáo tổng hợp chuyên cần')">Xem báo cáo tổng hợp</button>`,
+        actions: `<a class="btn" href="dashboard.html">Xem Dashboard điều hành →</a>`,
         kpis: (rows) => [
           { label: 'Tỷ lệ chuyên cần', val: '96.2%', sub: 'Đạt mục tiêu >= 95%' },
           { label: 'Tỷ lệ nghỉ phép tháng', val: '3.1%', sub: 'Trong ngưỡng ổn định' },
@@ -729,9 +146,9 @@
         ]
       },
       ADM: {
-        scope: 'SYSTEM · Cấu hình Rule (Không xem dữ liệu đơn)',
+        scope: 'SYSTEM · Cấu hình Rule (Ẩn dữ liệu đơn)',
         sub: 'System Admin chỉ thiết lập kết nối máy chấm công, cấu hình quy trình duyệt động (M10-03) và phân quyền RBAC.',
-        actions: `<button class="btn btn-dark" onclick="showToast('Chuyển sang M10-03: Cấu hình Workflow duyệt động')">Mở Workflow M10-03</button>`,
+        actions: `<a class="btn btn-dark" href="settings.html">Mở Cấu hình RBAC (M10)</a>`,
         kpis: () => [
           { label: 'Quy trình duyệt đang bật', val: '4 luồng', sub: 'Phép, OT, Nghỉ bù, Giải trình' },
           { label: 'Nhóm người dùng có quyền', val: '4 nhóm', sub: 'HR, Manager, Employee, Director' },
@@ -748,52 +165,36 @@
       return requests;
     }
 
-    function showToast(msg) {
-      const t = document.getElementById('toast');
-      t.textContent = msg;
-      t.classList.add('show');
-      setTimeout(() => t.classList.remove('show'), 2600);
-    }
-
     function render() {
       const meta = roleMeta[currentRole];
       const scoped = getScopedRows();
 
-      // Sidebar visibility
-      document.querySelectorAll('.nav-item[data-roles]').forEach(el => {
-        const list = el.dataset.roles.split(',');
-        el.classList.toggle('hidden-role', !list.includes(currentRole));
-      });
-      document.getElementById('sidePending').textContent = scoped.filter(r => r.status === 'pending').length;
+      const badge = document.getElementById('sidePending');
+      if (badge) badge.textContent = scoped.filter(r => r.status === 'pending').length;
 
-      // Header & KPIs
       document.getElementById('scopeChip').textContent = meta.scope;
       document.getElementById('roleSub').textContent = meta.sub;
       document.getElementById('headerActions').innerHTML = meta.actions;
 
       const openModalBtn = document.getElementById('openModalBtn');
-      if (openModalBtn) {
-        openModalBtn.onclick = () => document.getElementById('createModal').classList.add('open');
-      }
+      if (openModalBtn) openModalBtn.onclick = () => document.getElementById('createModal').classList.add('open');
 
-      const kpiCards = meta.kpis(scoped).map(k => `
+      document.getElementById('kpiGrid').innerHTML = meta.kpis(scoped).map(k => `
         <div class="kpi-card">
           <div class="kpi-label">${k.label}</div>
           <div class="kpi-val">${k.val}</div>
           <div class="kpi-sub">${k.sub}</div>
         </div>
       `).join('');
-      document.getElementById('kpiGrid').innerHTML = kpiCards;
 
-      // Workspace Table or Admin Access Guard
-      const ws = document.getElementById('workspaceInner');
+      const ws = document.getElementById('workspaceCard');
       if (currentRole === 'ADM') {
-        ws.innerHTML = `
-          <div class="guard-box">
-            <h2>Phạm vi bảo mật dữ liệu nghiệp vụ (RBAC Guard)</h2>
-            <p>Theo Ma trận Phân quyền 1HRM (M03 &amp; M10), tài khoản <strong>System Admin (ADM)</strong> chỉ quản trị cấu hình thiết bị, Nhóm người dùng (M10-01) và Luồng duyệt động (M10-03), không truy cập danh sách đơn từ chi tiết của nhân sự.</p>
-            <button class="btn btn-primary" onclick="document.getElementById('roleSelect').value='MGR';currentRole='MGR';render();">Chuyển thử sang quyền Quản lý (MGR)</button>
-          </div>`;
+        HRMApp.renderGuard(ws, {
+          title: 'Phạm vi bảo mật dữ liệu nghiệp vụ (RBAC Guard)',
+          desc: 'Theo Ma trận Phân quyền 1HRM (M03 & M10), tài khoản System Admin (ADM) chỉ quản trị cấu hình thiết bị và Luồng duyệt động (M10-03), không truy cập danh sách đơn từ chi tiết của nhân sự.',
+          switchTo: 'MGR',
+          switchLabel: 'Chuyển thử sang quyền Quản lý (MGR)'
+        });
         return;
       }
 
@@ -820,7 +221,6 @@
         approved: '<span class="badge b-approved">Đã duyệt</span>',
         rejected: '<span class="badge b-rejected">Từ chối</span>'
       };
-
       const showDeptFilter = (currentRole === 'HR' || currentRole === 'DIR');
 
       ws.innerHTML = `
@@ -853,13 +253,7 @@
           <table>
             <thead>
               <tr>
-                <th>Mã đơn</th>
-                <th>Nhân sự</th>
-                <th>Phòng ban</th>
-                <th>Loại đơn</th>
-                <th>Thời gian</th>
-                <th>Trạng thái</th>
-                <th>Thao tác (RBAC)</th>
+                <th>Mã đơn</th><th>Nhân sự</th><th>Phòng ban</th><th>Loại đơn</th><th>Thời gian</th><th>Trạng thái</th><th>Thao tác (RBAC)</th>
               </tr>
             </thead>
             <tbody>
@@ -869,11 +263,10 @@
                     const init = r.emp.split(' ').slice(-2).map(w => w[0]).join('');
                     let act = `<span style="font-size:12px;color:#64748B;">Chỉ xem</span>`;
                     if (currentRole === 'MGR' && r.status === 'pending') {
-                      act = `
-                        <div class="row-actions" onclick="event.stopPropagation()">
-                          <button class="btn-xs btn-ok" onclick="setStatus('${r.code}','approved')">Duyệt</button>
-                          <button class="btn-xs btn-no" onclick="setStatus('${r.code}','rejected')">Từ chối</button>
-                        </div>`;
+                      act = `<div class="row-actions" onclick="event.stopPropagation()">
+                        <button class="btn-xs btn-ok" onclick="setStatus('${r.code}','approved')">Duyệt</button>
+                        <button class="btn-xs btn-no" onclick="setStatus('${r.code}','rejected')">Từ chối</button>
+                      </div>`;
                     } else if (currentRole === 'EMP' && r.status === 'pending') {
                       act = `<button class="btn-xs btn-cancel" onclick="event.stopPropagation();cancelReq('${r.code}')">Hủy đơn</button>`;
                     } else if (currentRole === 'HR') {
@@ -884,14 +277,9 @@
                           : `<span style="font-size:12px;color:#991B1B;">Đã từ chối</span>`;
                     }
                     return `
-                      <tr onclick="openDrawer('${r.code}')">
+                      <tr class="clickable" onclick="openDrawer('${r.code}')">
                         <td><span class="req-id">${r.code}</span></td>
-                        <td>
-                          <div class="emp-cell">
-                            <div class="avatar">${init}</div>
-                            <div><strong>${r.emp}</strong><small>${r.empId}</small></div>
-                          </div>
-                        </td>
+                        <td><div class="emp-cell"><div class="avatar">${init}</div><div><strong>${r.emp}</strong><small>${r.empId}</small></div></div></td>
                         <td>${r.dept}</td>
                         <td><strong>${r.type}</strong></td>
                         <td>${r.time}</td>
@@ -905,8 +293,7 @@
         <div class="table-foot">
           <span>Hiển thị <strong>${filtered.length}</strong> / ${scoped.length} đơn từ thuộc phạm vi quyền (Click từng dòng để mở Drawer chi tiết)</span>
           <span>Data Flow: M03-03 Đơn từ → M03-01 Bảng công → M04-02 Bảng lương</span>
-        </div>
-      `;
+        </div>`;
     }
 
     window.setTab = (t) => { currentTab = t; render(); };
@@ -915,39 +302,23 @@
       searchKeyword = el.value;
       render();
       const next = document.getElementById('searchBox');
-      if (next) {
-        next.focus();
-        next.setSelectionRange(pos, pos);
-      }
+      if (next) { next.focus(); next.setSelectionRange(pos, pos); }
     };
     window.onTypeChange = (v) => { typeFilter = v; render(); };
     window.onDeptChange = (v) => { deptFilter = v; render(); };
-
     window.setStatus = (code, status) => {
       const target = requests.find(r => r.code === code);
-      if (target) {
-        target.status = status;
-        showToast(`${status === 'approved' ? 'Đã duyệt' : 'Đã từ chối'} đơn ${code}`);
-        render();
-      }
+      if (target) { target.status = status; HRMApp.showToast(`${status === 'approved' ? 'Đã duyệt' : 'Đã từ chối'} đơn ${code}`); render(); }
     };
-
     window.approveAllPending = () => {
       let count = 0;
-      requests.forEach(r => {
-        if (r.team && r.status === 'pending') { r.status = 'approved'; count++; }
-      });
-      showToast(count ? `Đã duyệt nhanh ${count} đơn của Team!` : 'Không có đơn chờ duyệt.');
+      requests.forEach(r => { if (r.team && r.status === 'pending') { r.status = 'approved'; count++; } });
+      HRMApp.showToast(count ? `Đã duyệt nhanh ${count} đơn của Team!` : 'Không có đơn chờ duyệt.');
       render();
     };
-
     window.cancelReq = (code) => {
       const idx = requests.findIndex(r => r.code === code);
-      if (idx !== -1) {
-        requests.splice(idx, 1);
-        showToast(`Đã hủy đơn ${code}`);
-        render();
-      }
+      if (idx !== -1) { requests.splice(idx, 1); HRMApp.showToast(`Đã hủy đơn ${code}`); render(); }
     };
 
     window.openDrawer = (code) => {
@@ -960,62 +331,39 @@
         <div class="detail-row"><span>Loại đơn:</span><strong>${r.type}</strong></div>
         <div class="detail-row"><span>Thời gian:</span><strong>${r.time}</strong></div>
         <div class="detail-row"><span>Ngày tạo:</span><strong>${r.created}</strong></div>
-        <div class="detail-row"><span>Lý do:</span><strong>${r.reason}</strong></div>
-      `;
+        <div class="detail-row"><span>Lý do:</span><strong>${r.reason}</strong></div>`;
       document.getElementById('drawerTimeline').innerHTML = `
         <div class="tl-item"><strong>1. Khởi tạo đơn (ESS · ${r.emp})</strong><small>${r.created}</small></div>
         <div class="tl-item"><strong>2. Quản lý trực tiếp phê duyệt (MSS)</strong><small>${r.status === 'pending' ? 'Đang chờ xử lý' : r.status === 'approved' ? 'Đã phê duyệt' : 'Đã từ chối'}</small></div>
-        <div class="tl-item"><strong>3. Đồng bộ Bảng công (M03-01) → Tiền lương (M04-02)</strong><small>${r.status === 'approved' ? 'Đã ghi nhận vào bảng công tháng 12' : 'Chờ hoàn tất duyệt'}</small></div>
-      `;
+        <div class="tl-item"><strong>3. Đồng bộ Bảng công (M03-01) → Tiền lương (M04-02)</strong><small>${r.status === 'approved' ? 'Đã ghi nhận vào bảng công tháng 12' : 'Chờ hoàn tất duyệt'}</small></div>`;
       const df = document.getElementById('drawerFooter');
-      if (currentRole === 'MGR' && r.status === 'pending') {
-        df.innerHTML = `
-          <button class="btn btn-primary" style="flex:1" onclick="setStatus('${r.code}','approved');closeDrawer();">Duyệt đơn</button>
-          <button class="btn" style="flex:1" onclick="setStatus('${r.code}','rejected');closeDrawer();">Từ chối</button>
-        `;
-      } else {
-        df.innerHTML = `<button class="btn" style="width:100%" onclick="closeDrawer()">Đóng chi tiết</button>`;
-      }
+      df.innerHTML = (currentRole === 'MGR' && r.status === 'pending')
+        ? `<button class="btn btn-primary" style="flex:1" onclick="setStatus('${r.code}','approved');closeDrawer();">Duyệt đơn</button>
+           <button class="btn" style="flex:1" onclick="setStatus('${r.code}','rejected');closeDrawer();">Từ chối</button>`
+        : `<button class="btn" style="width:100%" onclick="closeDrawer()">Đóng chi tiết</button>`;
       document.getElementById('drawerBackdrop').classList.add('open');
     };
-
     window.closeDrawer = () => document.getElementById('drawerBackdrop').classList.remove('open');
     document.getElementById('closeDrawerBtn').onclick = closeDrawer;
     document.getElementById('drawerBackdrop').onclick = (e) => { if (e.target.id === 'drawerBackdrop') closeDrawer(); };
-
-    document.getElementById('roleSelect').addEventListener('change', (e) => {
-      currentRole = e.target.value;
-      currentTab = 'all';
-      deptFilter = 'all';
-      render();
-    });
-
     document.getElementById('closeModalBtn').onclick = () => document.getElementById('createModal').classList.remove('open');
     document.getElementById('saveReqBtn').onclick = () => {
       const type = document.getElementById('newType').value;
       const time = document.getElementById('newTime').value.trim() || '18/12/2026 (1.0 ngày)';
       const reason = document.getElementById('newReason').value.trim() || 'Đăng ký trên cổng ESS';
       const newCode = `DON-2612-${String(requests.length + 1).padStart(2, '0')}`;
-      requests.unshift({
-        code: newCode,
-        emp: 'Nguyễn Minh Anh',
-        empId: 'NV0102',
-        dept: 'Kỹ thuật',
-        team: true,
-        self: true,
-        type,
-        time,
-        reason,
-        status: 'pending',
-        created: '15/12/2026 14:52'
-      });
+      requests.unshift({ code: newCode, emp: 'Nguyễn Minh Anh', empId: 'NV0102', dept: 'Kỹ thuật', team: true, self: true, type, time, reason, status: 'pending', created: '16/12/2026 13:35' });
       document.getElementById('newReason').value = '';
       document.getElementById('createModal').classList.remove('open');
-      showToast(`Đã tạo đơn ${newCode} thành công!`);
+      HRMApp.showToast(`Đã tạo đơn ${newCode} thành công!`);
       render();
     };
 
-    render();
+    HRMApp.initShell({
+      activeKey: 'requests',
+      breadcrumb: 'M03. Quản lý chấm công / <strong>M03-03. Đơn từ trực tuyến</strong>',
+      onRoleChange: (role) => { currentRole = role; currentTab = 'all'; deptFilter = 'all'; render(); }
+    });
   </script>
 </body>
 </html>
