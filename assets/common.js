@@ -6,7 +6,7 @@ window.HRMApp = (function () {
     {
       label: 'M00 · Nền tảng',
       items: [
-        { key: 'dashboard', code: 'M00-02', title: 'Dashboard', href: 'dashboard.html', roles: ['ADM', 'HR', 'MGR', 'EMP', 'DIR'] }
+        { key: 'dashboard', code: 'M00-02', title: 'Dashboard', href: 'index.html', roles: ['ADM', 'HR', 'MGR', 'EMP', 'DIR'] }
       ]
     },
     {
@@ -14,7 +14,7 @@ window.HRMApp = (function () {
       items: [
         { key: 'recruitment', code: 'M01', title: 'Tuyển dụng', href: 'recruitment.html', roles: ['HR', 'MGR', 'DIR'] },
         { key: 'employees', code: 'M02', title: 'Thông tin nhân sự', href: 'employees.html', roles: ['ADM', 'HR', 'MGR', 'EMP', 'DIR'] },
-        { key: 'requests', code: 'M03', title: 'Chấm công &amp; Đơn từ', href: 'index.html', roles: ['ADM', 'HR', 'MGR', 'EMP', 'DIR'], badgeId: 'sidePending' },
+        { key: 'requests', code: 'M03', title: 'Chấm công &amp; Đơn từ', href: 'attendance.html', roles: ['ADM', 'HR', 'MGR', 'EMP', 'DIR'], badgeId: 'sidePending' },
         { key: 'payroll', code: 'M04', title: 'Tiền lương', href: 'payroll.html', roles: ['HR', 'EMP', 'DIR'] },
         { key: 'insurance', code: 'M05', title: 'Bảo hiểm IVAN', href: 'insurance.html', roles: ['HR', 'EMP', 'DIR'] }
       ]
@@ -31,17 +31,17 @@ window.HRMApp = (function () {
 
   const NOTIFS_BY_ROLE = {
     MGR: [
-      { title: '2 đơn từ chờ duyệt (M03-03)', sub: 'Nguyễn Minh Anh (Phép) · Trần Quốc Bảo (OT)', href: 'index.html' },
+      { title: '2 đơn từ chờ duyệt (M03-03)', sub: 'Nguyễn Minh Anh (Phép) · Trần Quốc Bảo (OT)', href: 'attendance.html' },
       { title: 'Lịch phỏng vấn lúc 15:30 (M01-04)', sub: 'Ứng viên Frontend · Đặng Thảo Vy', href: 'recruitment.html' },
       { title: 'Kỳ chấm KPI Q4 sắp đóng (M07-02)', sub: 'Còn 2 nhân sự Team chưa chấm điểm', href: 'performance.html' }
     ],
     EMP: [
       { title: 'Phiếu lương T11 đã phát hành (M04-03)', sub: 'Xem chi tiết thu nhập & khấu trừ', href: 'payroll.html' },
-      { title: 'Đơn nghỉ phép 16/12 đang chờ duyệt', sub: 'Đã gửi tới Quản lý Phòng Kỹ thuật', href: 'index.html' },
+      { title: 'Đơn nghỉ phép 16/12 đang chờ duyệt', sub: 'Đã gửi tới Quản lý Phòng Kỹ thuật', href: 'attendance.html' },
       { title: 'Khóa học React nâng cao (M09)', sub: 'Tiến độ 65% · Hạn hoàn thành 25/12', href: 'training.html' }
     ],
     HR: [
-      { title: '3 đơn từ tồn cần đối soát (M03-03)', sub: 'Kiểm tra trước khi khóa bảng công M03-01', href: 'index.html' },
+      { title: '3 đơn từ tồn cần đối soát (M03-03)', sub: 'Kiểm tra trước khi khóa bảng công M03-01', href: 'attendance.html' },
       { title: '1 hồ sơ BHXH chờ nộp IVAN (M05-02)', sub: 'Báo tăng tháng 12 · Đỗ Minh Khang', href: 'insurance.html' },
       { title: '2 ứng viên vòng Offer (M01-03)', sub: 'Sẵn sàng chuyển sang Hồ sơ M02', href: 'recruitment.html' }
     ],

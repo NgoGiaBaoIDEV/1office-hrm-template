@@ -9,10 +9,10 @@ Hệ thống giao diện Frontend Webapp HRM đa trang bám sát kiến trúc Si
 
 ## Danh sách các Page đã hoàn thiện (đầy đủ M00–M10)
 1. `login.html` — **M00-01:** Đăng nhập / SSO / 2FA & chọn vai trò nhanh
-2. `dashboard.html` — **M00-02:** Dashboard Tổng quan (Widget tùy biến theo 5 Role)
+2. `index.html` — **M00-02:** Trang chủ Dashboard Tổng quan (Widget tùy biến theo 5 Role)
 3. `recruitment.html` — **M01:** Tuyển dụng (`M01-01` Định biên, `M01-02` Chiến dịch, `M01-03/04` Kanban CV AI & Chấm phỏng vấn)
 4. `employees.html` — **M02:** Thông tin nhân sự (`M02-01/02` Hồ sơ & Hợp đồng, `M02-03` Quyết định nhân sự, `M02-04` Sơ đồ tổ chức)
-5. `index.html` — **M03:** Quản lý Chấm công (`M03-01` Bảng công, `M03-02` Ca & Phân ca, `M03-03` Đơn từ trực tuyến)
+5. `attendance.html` — **M03:** Quản lý Chấm công (`M03-01` Bảng công, `M03-02` Ca & Phân ca, `M03-03` Đơn từ trực tuyến)
 6. `payroll.html` — **M04:** Quản lý Tiền lương (`M04-01` Công thức lương, `M04-02` Bảng lương, `M04-03` Phiếu lương cá nhân)
 7. `insurance.html` — **M05:** Kê khai bảo hiểm xã hội điện tử (`IVAN`)
 8. `performance.html` — **M06–M08:** Đánh giá định kỳ (`M06`), Hiệu suất KPI (`M07`) & Cây mục tiêu OKR (`M08`)

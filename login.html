@@ -106,7 +106,7 @@
 
       <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;">
         <a href="#" style="color:var(--orange-hover);font-weight:600;text-decoration:none;" onclick="event.preventDefault();document.getElementById('forgotNote').classList.toggle('show')">Quên mật khẩu (/forgot-password)?</a>
-        <a href="index.html" style="color:var(--slate-600);text-decoration:none;">Vào thẳng M03-03 →</a>
+        <a href="attendance.html" style="color:var(--slate-600);text-decoration:none;">Vào thẳng M03-03 →</a>
       </div>
       <div class="forgot-note" id="forgotNote">Hệ thống sẽ gửi liên kết đặt lại mật khẩu và mã xác thực 2FA về email doanh nghiệp của bạn.</div>
 
@@ -138,7 +138,7 @@
     function doLogin(forcedRole) {
       const role = forcedRole || sel.value;
       HRMApp.setRole(role);
-      location.href = 'dashboard.html';
+      location.href = 'index.html';
     }
   </script>
 </body>
