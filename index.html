@@ -25,135 +25,150 @@
       </section>
 
       <section class="kpi-grid" id="kpiGrid"></section>
-
       <section class="grid-2" id="widgetsGrid"></section>
     </main>
   </div>
 
+  <script src="assets/store.js"></script>
   <script src="assets/common.js"></script>
   <script>
-    const roleWidgets = {
-      MGR: {
-        scope: 'TEAM · Quản lý Phòng Kỹ thuật',
-        sub: 'Tổng hợp đơn từ chờ duyệt, tiến độ KPI đội ngũ và tình hình chấm công phòng ban.',
-        actions: `<a class="btn btn-primary" href="attendance.html">Duyệt đơn ngay (M03-03)</a><a class="btn" href="performance.html">Chấm KPI Team</a>`,
-        kpis: [
-          { label: 'Đơn chờ tôi duyệt', val: '2 đơn', sub: 'Nghỉ phép & OT trong ngày' },
-          { label: 'Quân số hiện diện', val: '18 / 20', sub: '90% đang làm việc tại VP' },
-          { label: 'KPI trung bình Team', val: '86.4%', sub: 'Kỳ đánh giá Quý 4/2026' },
-          { label: 'Vị trí đang tuyển', val: '2 vị trí', sub: 'Frontend & QA Engineer' }
-        ],
-        leftTitle: 'Cơ cấu chấm công Phòng Kỹ thuật hôm nay',
-        bars: [
-          { label: 'Đi làm đúng giờ (FaceID/GPS)', val: '17 nhân sự (85%)', pct: 85 },
-          { label: 'Đi muộn / Giải trình công', val: '1 nhân sự (5%)', pct: 15 },
-          { label: 'Nghỉ phép có duyệt', val: '2 nhân sự (10%)', pct: 20 }
-        ],
-        rightTitle: 'Tác vụ cần xử lý nhanh (M00-03 Inbox)',
-        todos: [
-          { tag: 'M03-03', title: 'Duyệt đơn nghỉ phép — Nguyễn Minh Anh', link: 'attendance.html', status: 'Chờ duyệt' },
-          { tag: 'M03-03', title: 'Duyệt 3.5h OT — Trần Quốc Bảo', link: 'attendance.html', status: 'Chờ duyệt' },
-          { tag: 'M01-04', title: 'Chấm điểm phỏng vấn ứng viên Frontend', link: 'recruitment.html', status: 'Hôm nay 15:30' }
-        ]
-      },
-      EMP: {
-        scope: 'SELF · Cổng tự phục vụ ESS',
-        sub: 'Theo dõi công thực tế, quỹ phép năm, phiếu lương và mục tiêu OKR cá nhân.',
-        actions: `<a class="btn btn-primary" href="attendance.html">Tạo đơn từ (M03-03)</a><a class="btn" href="payroll.html">Xem phiếu lương</a>`,
-        kpis: [
-          { label: 'Công thực tế tháng 12', val: '11.5 công', sub: 'Chuẩn tháng: 22 công' },
-          { label: 'Phép năm còn lại', val: '7.5 ngày', sub: 'Dùng trước 31/03/2027' },
-          { label: 'Tiến độ OKR cá nhân', val: '78%', sub: 'Đang đúng tiến độ Quý 4' },
-          { label: 'Khóa đào tạo bắt buộc', val: '1 / 2', sub: 'Hoàn thành trước 25/12' }
-        ],
-        leftTitle: 'Tiến độ mục tiêu & phát triển cá nhân',
-        bars: [
-          { label: 'OKR · Tối ưu hiệu năng Webapp HRM', val: '82%', pct: 82 },
-          { label: 'KPI · Hoàn thành Sprint đúng hạn', val: '90%', pct: 90 },
-          { label: 'Đào tạo · Bảo mật thông tin nội bộ', val: '50%', pct: 50 }
-        ],
-        rightTitle: 'Lối tắt tự phục vụ (ESS)',
-        todos: [
-          { tag: 'M03-03', title: 'Đơn nghỉ phép 16/12 đang chờ quản lý duyệt', link: 'attendance.html', status: 'Chờ duyệt' },
-          { tag: 'M04-03', title: 'Phiếu lương tháng 11/2026 đã phát hành', link: 'payroll.html', status: 'Đã chốt' },
-          { tag: 'M09-02', title: 'Hoàn thành bài kiểm tra khóa React nâng cao', link: 'training.html', status: 'Đang học' }
-        ]
-      },
-      HR: {
-        scope: 'ALL · Vận hành Nhân sự & C&B',
-        sub: 'Bức tranh tổng thể toàn công ty: biến động nhân sự, tuyển dụng, chốt công và bảng lương tháng 12.',
-        actions: `<a class="btn btn-primary" href="payroll.html">Mở Bảng lương (M04-02)</a><a class="btn" href="employees.html">Hồ sơ nhân sự (M02)</a>`,
-        kpis: [
-          { label: 'Tổng nhân sự hoạt động', val: '823', sub: '+14 nhân sự mới tháng 12' },
-          { label: 'Hợp đồng sắp hết hạn', val: '12 HĐ', sub: 'Trong 30 ngày tới (M02-02)' },
-          { label: 'Ứng viên đang phỏng vấn', val: '34 CV', sub: '6 vị trí đang mở (M01)' },
-          { label: 'Tiến độ chốt công & lương', val: '85%', sub: 'Dự kiến chi lương ngày 05' }
-        ],
-        leftTitle: 'Phân bổ nhân sự theo khối (Core HR · M02)',
-        bars: [
-          { label: 'Khối Kỹ thuật & Sản phẩm', val: '312 nhân sự (38%)', pct: 76 },
-          { label: 'Khối Kinh doanh & CSKH', val: '280 nhân sự (34%)', pct: 68 },
-          { label: 'Khối Vận hành & Sản xuất', val: '165 nhân sự (20%)', pct: 40 },
-          { label: 'Khối Hành chính · Nhân sự · Tài chính', val: '66 nhân sự (8%)', pct: 18 }
-        ],
-        rightTitle: 'Đầu việc trọng tâm của Bộ phận Nhân sự',
-        todos: [
-          { tag: 'M03-01', title: 'Đối soát 3 đơn từ tồn trước ngày chốt công', link: 'attendance.html', status: 'Ưu tiên cao' },
-          { tag: 'M05-02', title: 'Nộp hồ sơ báo tăng BHXH tháng 12 qua IVAN', link: 'insurance.html', status: 'Hạn 20/12' },
-          { tag: 'M01-04', title: 'Gửi Offer điện tử cho 2 ứng viên đạt vòng cuối', link: 'recruitment.html', status: 'Đang xử lý' }
-        ]
-      },
-      DIR: {
-        scope: 'ALL · Ban Lãnh đạo (Chiến lược)',
-        sub: 'Theo dõi chỉ số điều hành cấp cao: biến động nhân sự, quỹ lương, định biên và OKR toàn công ty.',
-        actions: `<a class="btn btn-primary" href="payroll.html">Duyệt chi quỹ lương</a><a class="btn" href="performance.html">Xem OKR công ty</a>`,
-        kpis: [
-          { label: 'Quỹ lương dự kiến T12', val: '18,4 tỷ', sub: 'Đạt 97.2% ngân sách duyệt' },
-          { label: 'Tỷ lệ nghỉ việc (Turnover)', val: '1.8%', sub: 'Giảm 0.4% so với quý trước' },
-          { label: 'Đạt định biên nhân sự', val: '94.5%', sub: '823 / 871 vị trí định biên' },
-          { label: 'OKR cấp công ty Q4', val: '79.2%', sub: 'Đúng lộ trình mục tiêu năm' }
-        ],
-        leftTitle: 'Tiến độ OKR theo khối phòng ban (M08)',
-        bars: [
-          { label: 'Khối Công nghệ & Hạ tầng', val: '84%', pct: 84 },
-          { label: 'Khối Kinh doanh Doanh thu', val: '76%', pct: 76 },
-          { label: 'Khối Nhân sự & Văn hóa', val: '88%', pct: 88 }
-        ],
-        rightTitle: 'Hạng mục chờ Lãnh đạo phê duyệt',
-        todos: [
-          { tag: 'M01-01', title: 'Duyệt bổ sung định biên +2 Senior Backend Q1/2027', link: 'recruitment.html', status: 'Chờ duyệt' },
-          { tag: 'M04-02', title: 'Xem & duyệt chi Bảng lương tạm tính tháng 12', link: 'payroll.html', status: 'Chờ duyệt' },
-          { tag: 'M08-01', title: 'Rà soát OKR chiến lược toàn công ty Quý 4', link: 'performance.html', status: 'Đang theo dõi' }
-        ]
-      },
-      ADM: {
-        scope: 'SYSTEM · System Admin (Vận hành HT)',
-        sub: 'Giám sát tài khoản người dùng, phân quyền Nhóm người dùng (RBAC), bảo mật 2FA và trạng thái đồng bộ thiết bị.',
-        actions: `<a class="btn btn-primary" href="settings.html">Quản lý RBAC (M10-01)</a>`,
-        kpis: [
-          { label: 'Tài khoản đang kích hoạt', val: '823 / 830', sub: '7 tài khoản mới chờ kích hoạt' },
-          { label: 'Nhóm người dùng (RBAC)', val: '5 nhóm', sub: 'ADM, HR, MGR, EMP, DIR' },
-          { label: 'Tỷ lệ bật bảo mật 2FA/SSO', val: '98.5%', sub: 'Tuân thủ chính sách an toàn' },
-          { label: 'Thiết bị FaceID / GPS', val: '12 / 12', sub: 'Đồng bộ ổn định 24/7' }
-        ],
-        leftTitle: 'Phân bổ tài khoản theo Nhóm người dùng (M10-01)',
-        bars: [
-          { label: 'Nhóm Employee (ESS)', val: '742 tài khoản', pct: 90 },
-          { label: 'Nhóm Manager (MSS)', val: '58 tài khoản', pct: 25 },
-          { label: 'Nhóm HR / C&B', val: '14 tài khoản', pct: 12 },
-          { label: 'Nhóm Director & Admin', val: '9 tài khoản', pct: 8 }
-        ],
-        rightTitle: 'Tác vụ Quản trị hệ thống',
-        todos: [
-          { tag: 'M10-01', title: 'Kiểm tra ma trận phân quyền Nhóm người dùng 1HRM', link: 'settings.html', status: 'Hoạt động' },
-          { tag: 'M10-02', title: 'Kích hoạt 7 tài khoản nhân viên mới từ M02', link: 'employees.html', status: 'Chờ xử lý' },
-          { tag: 'M03-03', title: 'Cấu hình luồng duyệt động (Admin không xem dữ liệu lương)', link: 'settings.html', status: 'Đã bật' }
-        ]
-      }
-    };
+    function buildRoleWidgets(role, data) {
+      const pendingAll = data.requests.filter(r => r.status === 'pending');
+      const pendingTeam = pendingAll.filter(r => r.team);
+      const pendingSelf = pendingAll.filter(r => r.self);
+      const approvedSelfOt = HRMStore.getApprovedOtForEmp(data, 'NV0102');
+      const teamEmps = data.employees.filter(e => e.team);
+      const techCount = data.employees.filter(e => e.dept === 'Kỹ thuật').length;
+      const bizCount = data.employees.filter(e => e.dept === 'Kinh doanh').length;
+      const hrCount = data.employees.filter(e => e.dept === 'Nhân sự').length;
+      const totalEmp = data.employees.length;
+      const pendingUsers = data.employees.filter(e => e.account === 'Chờ kích hoạt').length;
+      const pendingReqs = data.requisitions.filter(r => r.status === 'pending').length;
+      const pendingIvan = data.bhRecords.filter(b => b.status === 'Chờ nộp IVAN').length;
+      const expContracts = data.employees.filter(e => e.status === 'expiring').length;
+      const activePv = data.candidates.filter(c => c.stage === 'interview').length;
+      const okrAvg = Math.round(data.okrs.reduce((s, o) => s + o.progress, 0) / data.okrs.length);
+
+      const map = {
+        MGR: {
+          scope: 'TEAM · Quản lý Phòng Kỹ thuật',
+          sub: 'Số liệu đồng bộ trực tiếp từ Đơn từ (M03), Hồ sơ (M02), Tuyển dụng (M01) và Hiệu suất (M07).',
+          actions: `<a class="btn btn-primary" href="attendance.html">Duyệt đơn ngay (M03-03)</a><a class="btn" href="performance.html">Chấm KPI Team</a>`,
+          kpis: [
+            { label: 'Đơn chờ tôi duyệt', val: `${pendingTeam.length} đơn`, sub: 'Dữ liệu live từ M03-03' },
+            { label: 'Nhân sự Team Kỹ thuật', val: `${teamEmps.length} người`, sub: 'Dữ liệu từ Core HR M02' },
+            { label: 'Ứng viên vòng PV Team', val: `${data.candidates.filter(c => c.team && c.stage === 'interview').length} CV`, sub: 'Chấm điểm tại M01-04' },
+            { label: 'Tiến độ OKR Phòng', val: `${data.okrs[1]?.progress || 88}%`, sub: 'Cập nhật tại M08' }
+          ],
+          leftTitle: 'Cơ cấu &amp; Tiến độ Phòng Kỹ thuật',
+          bars: [
+            { label: 'Đơn từ Team đã xử lý', val: `${data.requests.filter(r => r.team && r.status !== 'pending').length} / ${data.requests.filter(r => r.team).length}`, pct: Math.round((data.requests.filter(r => r.team && r.status !== 'pending').length / Math.max(1, data.requests.filter(r => r.team).length)) * 100) },
+            { label: 'Tiến độ OKR Phòng Kỹ thuật', val: `${data.okrs[1]?.progress || 88}%`, pct: data.okrs[1]?.progress || 88 },
+            { label: 'Nhân sự đã kích hoạt tài khoản', val: `${teamEmps.filter(e => e.account === 'Đã kích hoạt').length} / ${teamEmps.length}`, pct: Math.round((teamEmps.filter(e => e.account === 'Đã kích hoạt').length / Math.max(1, teamEmps.length)) * 100) }
+          ],
+          rightTitle: 'Tác vụ cần xử lý nhanh (M00-03 Inbox)',
+          todos: [
+            ...(pendingTeam.slice(0, 2).map(r => ({ tag: 'M03-03', title: `Duyệt ${r.type} — ${r.emp}`, link: 'attendance.html', status: 'Chờ duyệt' }))),
+            { tag: 'M01-04', title: `Chấm điểm phỏng vấn (${data.candidates.filter(c => c.team && c.stage === 'interview').length} ứng viên)`, link: 'recruitment.html', status: 'Đang chờ' },
+            { tag: 'M07-02', title: `Chấm KPI Team (${data.kpis.filter(k => k.team && k.score === 'Chờ chấm').length} chỉ tiêu chưa chấm)`, link: 'performance.html', status: 'Q4/2026' }
+          ]
+        },
+        EMP: {
+          scope: 'SELF · Cổng tự phục vụ ESS',
+          sub: 'Theo dõi công thực tế, đơn từ cá nhân, phiếu lương và mục tiêu OKR/Đào tạo từ Store dùng chung.',
+          actions: `<a class="btn btn-primary" href="attendance.html">Tạo đơn từ (M03-03)</a><a class="btn" href="payroll.html">Xem phiếu lương</a>`,
+          kpis: [
+            { label: 'Đơn cá nhân đang chờ', val: `${pendingSelf.length} đơn`, sub: 'Cập nhật tức thì với M03-03' },
+            { label: 'Giờ OT đã duyệt', val: `${(2 + approvedSelfOt).toFixed(1)}h`, sub: 'Tự động cộng vào M04 Payroll' },
+            { label: 'Tiến độ OKR cá nhân', val: `${data.okrs[2]?.progress || 90}%`, sub: 'Cập nhật tại M08' },
+            { label: 'Khóa học hoàn thành', val: `${data.courses.filter(c => c.progress === 100).length} / ${data.courses.length}`, sub: 'Đào tạo nội bộ M09' }
+          ],
+          leftTitle: 'Tiến độ mục tiêu &amp; phát triển cá nhân',
+          bars: [
+            { label: 'OKR · Cá nhân Q4/2026 (M08)', val: `${data.okrs[2]?.progress || 90}%`, pct: data.okrs[2]?.progress || 90 },
+            { label: 'KPI · Hoàn thành Webapp HRM (M07)', val: `${data.kpis[0]?.progress || 85}%`, pct: data.kpis[0]?.progress || 85 },
+            { label: 'Đào tạo · Khóa React Best Practices (M09)', val: `${data.courses[0]?.progress || 65}%`, pct: data.courses[0]?.progress || 65 }
+          ],
+          rightTitle: 'Lối tắt tự phục vụ (ESS)',
+          todos: [
+            { tag: 'M03-03', title: `Theo dõi ${pendingSelf.length} đơn từ chờ duyệt`, link: 'attendance.html', status: pendingSelf.length ? 'Chờ duyệt' : 'Đã xong' },
+            { tag: 'M04-03', title: `Phiếu lương T12 (${data.salaryReleased ? 'Đã phát hành' : 'Tạm tính'})`, link: 'payroll.html', status: data.salaryReleased ? 'Đã chốt' : 'Xem trước' },
+            { tag: 'M09-02', title: 'Cập nhật tiến độ học tập nội bộ', link: 'training.html', status: 'Đang học' }
+          ]
+        },
+        HR: {
+          scope: 'ALL · Vận hành Nhân sự &amp; C&amp;B',
+          sub: 'Bức tranh tổng thể liên thông từ Tuyển dụng (M01) → Hồ sơ (M02) → Công (M03) → Lương (M04) → IVAN (M05).',
+          actions: `<a class="btn btn-primary" href="payroll.html">Mở Bảng lương (M04-02)</a><a class="btn" href="employees.html">Hồ sơ nhân sự (M02)</a>`,
+          kpis: [
+            { label: 'Hồ sơ nhân sự (Live)', val: totalEmp, sub: 'Tự động tăng khi tuyển từ M01' },
+            { label: 'Hợp đồng sắp hết hạn', val: `${expContracts} HĐ`, sub: 'Theo dõi tại M02-02' },
+            { label: 'Ứng viên đang phỏng vấn', val: `${activePv} CV`, sub: `${data.candidates.length} ứng viên Pipeline` },
+            { label: 'Hồ sơ chờ nộp IVAN', val: `${pendingIvan} HS`, sub: data.timesheetLocked ? 'Đã chốt công T12' : 'Công T12 đang mở' }
+          ],
+          leftTitle: 'Phân bổ hồ sơ nhân sự theo khối (M02)',
+          bars: [
+            { label: 'Khối Kỹ thuật &amp; Sản phẩm', val: `${techCount} hồ sơ`, pct: Math.round((techCount / Math.max(1, totalEmp)) * 100) },
+            { label: 'Khối Kinh doanh &amp; CSKH', val: `${bizCount} hồ sơ`, pct: Math.round((bizCount / Math.max(1, totalEmp)) * 100) },
+            { label: 'Khối Nhân sự &amp; C&amp;B', val: `${hrCount} hồ sơ`, pct: Math.round((hrCount / Math.max(1, totalEmp)) * 100) }
+          ],
+          rightTitle: 'Đầu việc trọng tâm của Bộ phận Nhân sự',
+          todos: [
+            { tag: 'M03-01', title: `Đối soát ${pendingAll.length} đơn tồn &amp; chốt bảng công`, link: 'attendance.html', status: data.timesheetLocked ? 'Đã chốt' : 'Cần xử lý' },
+            { tag: 'M05-02', title: `Nộp ${pendingIvan} hồ sơ BHXH qua cổng IVAN`, link: 'insurance.html', status: pendingIvan ? 'Chờ nộp' : 'Hoàn tất' },
+            { tag: 'M01-03', title: `Xử lý ${data.candidates.filter(c => c.stage === 'offer').length} ứng viên vòng Offer → M02`, link: 'recruitment.html', status: 'Đang tuyển' }
+          ]
+        },
+        DIR: {
+          scope: 'ALL · Ban Lãnh đạo (Chiến lược)',
+          sub: 'Theo dõi chỉ số điều hành: quy mô nhân sự, định biên tuyển dụng, duyệt chi lương và OKR toàn công ty.',
+          actions: `<a class="btn btn-primary" href="payroll.html">Duyệt chi quỹ lương</a><a class="btn" href="performance.html">Xem OKR công ty</a>`,
+          kpis: [
+            { label: 'Tổng hồ sơ quản lý', val: totalEmp, sub: 'Liên thông M01 → M02' },
+            { label: 'Đề xuất định biên chờ duyệt', val: `${pendingReqs} đề xuất`, sub: 'Phê duyệt tại M01-01' },
+            { label: 'Trạng thái duyệt chi lương', val: data.dirApproved ? 'Đã duyệt' : 'Chờ duyệt', sub: 'Kiểm soát tại M04-02' },
+            { label: 'OKR trung bình toàn Cty', val: `${okrAvg}%`, sub: 'Cập nhật live từ M08' }
+          ],
+          leftTitle: 'Tiến độ Cây mục tiêu OKR (M08)',
+          bars: data.okrs.map(o => ({ label: `[${o.level}] ${o.title}`, val: `${o.progress}%`, pct: o.progress })),
+          rightTitle: 'Hạng mục chờ Lãnh đạo phê duyệt',
+          todos: [
+            { tag: 'M01-01', title: `${pendingReqs} đề xuất bổ sung định biên tuyển dụng`, link: 'recruitment.html', status: pendingReqs ? 'Chờ duyệt' : 'Đã duyệt' },
+            { tag: 'M04-02', title: 'Phê duyệt chi trả Bảng lương tháng 12', link: 'payroll.html', status: data.dirApproved ? 'Đã duyệt' : 'Chờ duyệt' },
+            { tag: 'M08-01', title: 'Theo dõi OKR chiến lược cấp công ty', link: 'performance.html', status: `${okrAvg}%` }
+          ]
+        },
+        ADM: {
+          scope: 'SYSTEM · System Admin (Vận hành HT)',
+          sub: 'Giám sát tài khoản người dùng, phân quyền Nhóm người dùng (RBAC), bảo mật 2FA và Workflow duyệt động.',
+          actions: `<a class="btn btn-primary" href="settings.html">Quản lý RBAC (M10-01)</a>`,
+          kpis: [
+            { label: 'Tài khoản đã kích hoạt', val: `${data.employees.filter(e => e.account === 'Đã kích hoạt').length} / ${totalEmp}`, sub: `${pendingUsers} tài khoản chờ kích hoạt` },
+            { label: 'Nhóm người dùng (RBAC)', val: '5 nhóm', sub: 'ADM, HR, MGR, EMP, DIR' },
+            { label: 'Chính sách bảo mật bật', val: `${data.secSettings.filter(s => s.enabled).length} / ${data.secSettings.length}`, sub: '2FA, SSO & Audit Log' },
+            { label: 'Workflow đang kích hoạt', val: `${data.workflows.filter(w => w.enabled).length} / ${data.workflows.length}`, sub: 'Cấu hình tại M10-03' }
+          ],
+          leftTitle: 'Tình trạng cấu hình hệ thống &amp; Bảo mật',
+          bars: [
+            { label: 'Tài khoản đã kích hoạt (M10-02)', val: `${data.employees.filter(e => e.account === 'Đã kích hoạt').length}/${totalEmp}`, pct: Math.round((data.employees.filter(e => e.account === 'Đã kích hoạt').length / Math.max(1, totalEmp)) * 100) },
+            { label: 'Chính sách bảo mật đang bật', val: `${data.secSettings.filter(s => s.enabled).length}/${data.secSettings.length}`, pct: Math.round((data.secSettings.filter(s => s.enabled).length / data.secSettings.length) * 100) },
+            { label: 'Workflow duyệt động kích hoạt', val: `${data.workflows.filter(w => w.enabled).length}/${data.workflows.length}`, pct: Math.round((data.workflows.filter(w => w.enabled).length / data.workflows.length) * 100) }
+          ],
+          rightTitle: 'Tác vụ Quản trị hệ thống',
+          todos: [
+            { tag: 'M10-01', title: 'Kiểm tra ma trận phân quyền Nhóm người dùng 1HRM', link: 'settings.html', status: 'Hoạt động' },
+            { tag: 'M10-02', title: `Kích hoạt ${pendingUsers} tài khoản nhân viên mới từ M02`, link: 'employees.html', status: pendingUsers ? 'Chờ xử lý' : 'Hoàn tất' },
+            { tag: 'M10-03', title: 'Quản lý luồng phê duyệt động (Workflow)', link: 'settings.html', status: 'Đang bật' }
+          ]
+        }
+      };
+
+      return map[role];
+    }
 
     function render(role) {
-      const d = roleWidgets[role];
+      const data = HRMStore.get();
+      const d = buildRoleWidgets(role, data);
       document.getElementById('scopeChip').textContent = d.scope;
       document.getElementById('roleSub').textContent = d.sub;
       document.getElementById('headerActions').innerHTML = d.actions;

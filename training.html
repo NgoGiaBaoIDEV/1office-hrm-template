@@ -43,18 +43,14 @@
     </div>
   </div>
 
+  <script src="assets/store.js"></script>
   <script src="assets/common.js"></script>
   <script>
-    const courses = [
-      { id: 'TRN-01', title: 'Kiến trúc Frontend & React Best Practices', trainer: 'Trần Quốc Bảo', date: '18/12/2026', dept: 'Kỹ thuật', progress: 65, status: 'Đang diễn ra' },
-      { id: 'TRN-02', title: 'Bảo mật dữ liệu nhân sự & Tuân thủ RBAC', trainer: 'Phòng An toàn TT', date: '22/12/2026', dept: 'Toàn công ty', progress: 100, status: 'Hoàn thành' },
-      { id: 'TRN-03', title: 'Kỹ năng quản lý đội ngũ & Đánh giá KPI', trainer: 'Học viện Quản trị', date: '28/12/2026', dept: 'Quản lý', progress: 0, status: 'Sắp mở lớp' }
-    ];
-
     let currentRole = HRMApp.getRole();
 
     function render(role) {
       currentRole = role;
+      const data = HRMStore.get();
       const ws = document.getElementById('workspaceCard');
       const kpi = document.getElementById('kpiGrid');
       const actions = document.getElementById('headerActions');
@@ -74,10 +70,10 @@
           ? `<button class="btn btn-primary" onclick="HRMApp.showToast('Đã gửi đề xuất đào tạo cho Phòng Kỹ thuật tới HR')">Đề xuất khóa học cho Team</button>`
           : '';
 
-      const avgPct = Math.round(courses.reduce((s, c) => s + c.progress, 0) / courses.length);
+      const avgPct = Math.round(data.courses.reduce((s, c) => s + c.progress, 0) / data.courses.length);
       kpi.innerHTML = [
-        { label: 'Khóa học đang quản lý', val: courses.length, sub: 'Kế hoạch đào tạo Quý 4' },
-        { label: 'Tiến độ trung bình', val: avgPct + '%', sub: 'Cập nhật theo buổi học' },
+        { label: 'Khóa học đang quản lý', val: data.courses.length, sub: 'Kế hoạch đào tạo Quý 4' },
+        { label: 'Tiến độ trung bình', val: avgPct + '%', sub: 'Cập nhật bền vững trên Store' },
         { label: 'Điểm đánh giá giảng viên', val: '4.8 / 5', sub: 'Khảo sát sau buổi học (M09-02)' },
         { label: 'Liên kết sau đánh giá', val: 'M06 → M09', sub: 'Bù đắp kỹ năng từ kỳ KPI' }
       ].map(k => `<div class="kpi-card"><div class="kpi-label">${k.label}</div><div class="kpi-val">${k.val}</div><div class="kpi-sub">${k.sub}</div></div>`).join('');
@@ -88,7 +84,7 @@
           <table>
             <thead><tr><th>Mã</th><th>Tên khóa học</th><th>Giảng viên</th><th>Đối tượng</th><th>Ngày học</th><th>Tiến độ</th><th>Thao tác</th></tr></thead>
             <tbody>
-              ${courses.map(c => `
+              ${data.courses.map(c => `
                 <tr>
                   <td><span class="req-id">${c.id}</span></td>
                   <td><strong>${c.title}</strong></td>
@@ -108,11 +104,17 @@
     }
 
     window.completeStep = (id) => {
-      const c = courses.find(x => x.id === id);
-      if (!c) return;
-      c.progress = Math.min(100, c.progress + 35);
-      if (c.progress === 100) c.status = 'Hoàn thành';
-      HRMApp.showToast(c.progress === 100 ? `Chúc mừng hoàn thành khóa ${c.title}!` : `Đã ghi nhận tiến độ học ${c.progress}%`);
+      let msg = '';
+      HRMStore.update(d => {
+        const c = d.courses.find(x => x.id === id);
+        if (!c) return;
+        c.progress = Math.min(100, c.progress + 35);
+        if (c.progress === 100) c.status = 'Hoàn thành';
+        else c.status = 'Đang diễn ra';
+        msg = c.progress === 100 ? `Chúc mừng hoàn thành khóa ${c.title}!` : `Đã ghi nhận tiến độ học ${c.progress}%`;
+      });
+      if (msg) HRMApp.showToast(msg);
+      HRMApp.refreshShellBadges();
       render(currentRole);
     };
 
@@ -121,8 +123,11 @@
       const trainer = document.getElementById('cTrainer').value.trim() || 'Giảng viên nội bộ';
       const dept = document.getElementById('cDept').value;
       const date = document.getElementById('cDate').value.trim() || '30/12/2026';
-      const id = `TRN-0${courses.length + 1}`;
-      courses.unshift({ id, title, trainer, dept, date, progress: 0, status: 'Sắp mở lớp' });
+      let id = '';
+      HRMStore.update(d => {
+        id = `TRN-0${d.courses.length + 1}`;
+        d.courses.unshift({ id, title, trainer, dept, date, progress: 0, status: 'Sắp mở lớp' });
+      });
       document.getElementById('cTitle').value = '';
       document.getElementById('courseModal').classList.remove('open');
       HRMApp.showToast(`Đã tạo khóa ${id}: ${title}`);

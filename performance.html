@@ -28,26 +28,47 @@
     </main>
   </div>
 
+  <!-- Check-in OKR Modal (M08-02) -->
+  <div class="modal-backdrop" id="okrModal">
+    <div class="modal">
+      <h3>Check-in Tiến độ OKR (M08-02)</h3>
+      <div class="fg">
+        <label>Chọn mục tiêu OKR</label>
+        <select id="okrSelect"></select>
+      </div>
+      <div class="fg">
+        <label>Tiến độ hoàn thành (%): <strong id="okrPctLabel">90%</strong></label>
+        <input type="range" min="0" max="100" id="okrRange" oninput="document.getElementById('okrPctLabel').textContent=this.value+'%'" />
+      </div>
+      <div class="modal-foot">
+        <button class="btn" onclick="document.getElementById('okrModal').classList.remove('open')">Hủy</button>
+        <button class="btn btn-primary" onclick="saveOkrCheckin()">Lưu Check-in</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Appraisal Modal (M06-01 HR) -->
+  <div class="modal-backdrop" id="appModal">
+    <div class="modal">
+      <h3>Mở Kỳ Đánh giá Nhân sự mới (M06-01)</h3>
+      <div class="fg"><label>Tên kỳ đánh giá</label><input type="text" id="aCycle" value="Đánh giá Quý 1/2027" /></div>
+      <div class="fg"><label>Nhân sự áp dụng</label><input type="text" id="aEmp" value="Đỗ Minh Khang" /></div>
+      <div class="modal-foot">
+        <button class="btn" onclick="document.getElementById('appModal').classList.remove('open')">Hủy</button>
+        <button class="btn btn-primary" onclick="createAppraisal()">Tạo kỳ đánh giá</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/store.js"></script>
   <script src="assets/common.js"></script>
   <script>
-    const kpiData = [
-      { code: 'KPI-01', owner: 'Nguyễn Minh Anh', dept: 'Kỹ thuật', team: true, self: true, metric: 'Hoàn thành các màn hình Webapp HRM đúng hạn', weight: '40%', progress: 85, score: 'Chờ chấm' },
-      { code: 'KPI-02', owner: 'Nguyễn Minh Anh', dept: 'Kỹ thuật', team: true, self: true, metric: 'Chất lượng code & tỷ lệ bug < 2%', weight: '30%', progress: 90, score: 'Chờ chấm' },
-      { code: 'KPI-03', owner: 'Trần Quốc Bảo', dept: 'Kỹ thuật', team: true, self: false, metric: 'Tối ưu API đồng bộ Công -> Lương (< 200ms)', weight: '50%', progress: 92, score: '9.2 / 10' },
-      { code: 'KPI-04', owner: 'Phạm Hoàng Nam', dept: 'Kinh doanh', team: false, self: false, metric: 'Doanh số hợp đồng mới Quý 4/2026', weight: '60%', progress: 78, score: '8.0 / 10' }
-    ];
-
-    const appraisals = [
-      { id: 'DG-01', emp: 'Nguyễn Minh Anh', dept: 'Kỹ thuật', team: true, self: true, cycle: 'Đánh giá cuối năm 2026', selfScore: '8.8 / 10', mgrScore: 'Chờ quản lý chấm', rank: 'Đang xét' },
-      { id: 'DG-02', emp: 'Trần Quốc Bảo', dept: 'Kỹ thuật', team: true, self: false, cycle: 'Đánh giá cuối năm 2026', selfScore: '9.0 / 10', mgrScore: '9.3 / 10', rank: 'Loại A (Xuất sắc)' },
-      { id: 'DG-03', emp: 'Lê Thu Hương', dept: 'Kỹ thuật', team: true, self: false, cycle: 'Đánh giá cuối năm 2026', selfScore: '8.4 / 10', mgrScore: '8.6 / 10', rank: 'Loại B+ (Tốt)' }
-    ];
-
     let activeTab = 'kpi';
     let currentRole = HRMApp.getRole();
 
     function render(role) {
       currentRole = role;
+      const data = HRMStore.get();
       const ws = document.getElementById('workspaceCard');
       const kpi = document.getElementById('kpiGrid');
       const actions = document.getElementById('headerActions');
@@ -61,22 +82,21 @@
       }
 
       document.getElementById('scrChip').textContent = activeTab === 'appraisal' ? 'M06-02' : activeTab === 'okr' ? 'M08-01' : 'M07-02';
-      const scoped = role === 'EMP' ? kpiData.filter(k => k.self) : role === 'MGR' ? kpiData.filter(k => k.team) : kpiData;
-      const scopedApp = role === 'EMP' ? appraisals.filter(a => a.self) : role === 'MGR' ? appraisals.filter(a => a.team) : appraisals;
+      const scoped = role === 'EMP' ? data.kpis.filter(k => k.self) : role === 'MGR' ? data.kpis.filter(k => k.team) : data.kpis;
+      const scopedApp = role === 'EMP' ? data.appraisals.filter(a => a.self) : role === 'MGR' ? data.appraisals.filter(a => a.team) : data.appraisals;
+      const okrAvg = Math.round(data.okrs.reduce((s, o) => s + o.progress, 0) / data.okrs.length);
 
       const scopeLabels = { HR: 'ALL · Mở kỳ & Tổng hợp Đánh giá/KPI/OKR', MGR: 'TEAM · Giao & Chấm Phòng Kỹ thuật', EMP: 'SELF · Tự đánh giá & Check-in OKR', DIR: 'ALL · Theo dõi OKR Công ty (CRUD)' };
       document.getElementById('scopeChip').textContent = scopeLabels[role];
-      document.getElementById('roleSub').textContent = 'Liên kết kết quả Đánh giá (M06), chỉ tiêu KPI (M07) và cây mục tiêu OKR (M08) sang xét thưởng (M04) & đào tạo (M09).';
+      document.getElementById('roleSub').textContent = 'Liên kết kết quả Đánh giá (M06), KPI (M07) và OKR (M08) sang xét thưởng (M04) & đào tạo (M09).';
       actions.innerHTML = role === 'HR'
-        ? `<button class="btn btn-primary" onclick="HRMApp.showToast('Đã mở kỳ đánh giá định kỳ cuối năm 2026 (M06-01)')">Mở kỳ đánh giá (M06-01)</button>`
-        : role === 'EMP'
-          ? `<button class="btn btn-primary" onclick="HRMApp.showToast('Đã gửi Check-in tiến độ OKR tuần này')">Check-in OKR</button>`
-          : `<button class="btn btn-primary" onclick="HRMApp.showToast('Đã đồng bộ kết quả hiệu suất sang M04 & M09')">Lưu kết quả</button>`;
+        ? `<button class="btn btn-primary" onclick="document.getElementById('appModal').classList.add('open')">+ Mở kỳ đánh giá (M06-01)</button>`
+        : `<button class="btn btn-primary" onclick="openOkrModal()">Check-in OKR (M08-02)</button>`;
 
       kpi.innerHTML = [
         { label: 'Kỳ đánh giá hiện tại', val: 'Q4 / 2026', sub: 'Đang trong giai đoạn chấm điểm' },
         { label: 'Chỉ tiêu KPI theo dõi', val: scoped.length, sub: 'Gắn trọng số theo vị trí' },
-        { label: 'Tiến độ OKR trung bình', val: '84%', sub: 'Liên kết mục tiêu Công ty → Cá nhân' },
+        { label: 'Tiến độ OKR trung bình', val: `${okrAvg}%`, sub: 'Đồng bộ lên Dashboard M00-02' },
         { label: 'Hồ sơ đánh giá định kỳ', val: scopedApp.length, sub: 'Đồng bộ xét thưởng M04' }
       ].map(k => `<div class="kpi-card"><div class="kpi-label">${k.label}</div><div class="kpi-val">${k.val}</div><div class="kpi-sub">${k.sub}</div></div>`).join('');
 
@@ -128,9 +148,9 @@
                   <td>
                     ${role === 'MGR' && a.rank === 'Đang xét'
                       ? `<button class="btn-xs btn-ok" onclick="gradeApp('${a.id}')">Chấm Loại A</button>`
-                      : role === 'EMP'
-                        ? `<button class="btn-xs btn-ok" onclick="HRMApp.showToast('Đã gửi bản tự đánh giá kỳ Q4/2026')">Gửi tự ĐG</button>`
-                        : `<span style="font-size:12px;color:var(--slate-600);">Tổng hợp</span>`}
+                      : role === 'EMP' && a.selfScore === 'Chưa tự chấm'
+                        ? `<button class="btn-xs btn-ok" onclick="selfApp('${a.id}')">Gửi tự ĐG 9.0</button>`
+                        : `<span style="font-size:12px;color:var(--slate-600);">Đã ghi nhận</span>`}
                   </td>
                 </tr>`).join('')}
             </tbody>
@@ -138,16 +158,71 @@
         </div>` : `
         <div class="card-body">
           <div class="bar-list">
-            <div><div class="bar-row-top"><strong>[OKR Công ty · DIR] Tăng hiệu suất vận hành nhân sự lên 30% qua số hóa 1HRM</strong><span>84%</span></div><div class="bar-track"><div class="bar-fill" style="width:84%"></div></div></div>
-            <div><div class="bar-row-top"><strong>[OKR Phòng Kỹ thuật · MGR] Hoàn thiện 100% module Webapp HRM đúng chuẩn UI/RBAC</strong><span>88%</span></div><div class="bar-track"><div class="bar-fill" style="width:88%"></div></div></div>
-            <div><div class="bar-row-top"><strong>[OKR Cá nhân · EMP] Thiết kế Sitemap &amp; xây dựng đa trang HRM Responsive</strong><span>90%</span></div><div class="bar-track"><div class="bar-fill" style="width:90%"></div></div></div>
+            ${data.okrs.map(o => `
+              <div>
+                <div class="bar-row-top"><strong>[${o.level}] ${o.title}</strong><span>${o.progress}%</span></div>
+                <div class="bar-track"><div class="bar-fill" style="width:${o.progress}%"></div></div>
+              </div>`).join('')}
           </div>
         </div>`}`;
     }
 
-    window.rateKpi = (code) => { const k = kpiData.find(x => x.code === code); if (k) { k.score = '9.0 / 10'; HRMApp.showToast(`Đã chấm điểm ${code}`); render(currentRole); } };
-    window.bumpKpi = (code) => { const k = kpiData.find(x => x.code === code); if (k) { k.progress = Math.min(100, k.progress + 5); HRMApp.showToast(`Đã cập nhật tiến độ ${code}`); render(currentRole); } };
-    window.gradeApp = (id) => { const a = appraisals.find(x => x.id === id); if (a) { a.mgrScore = '9.1 / 10'; a.rank = 'Loại A (Xuất sắc)'; HRMApp.showToast(`Đã chấm đánh giá định kỳ ${a.emp}`); render(currentRole); } };
+    window.rateKpi = (code) => {
+      HRMStore.update(d => { const k = d.kpis.find(x => x.code === code); if (k) k.score = '9.0 / 10'; });
+      HRMApp.showToast(`Đã chấm điểm ${code}`);
+      HRMApp.refreshShellBadges();
+      render(currentRole);
+    };
+    window.bumpKpi = (code) => {
+      HRMStore.update(d => { const k = d.kpis.find(x => x.code === code); if (k) k.progress = Math.min(100, k.progress + 5); });
+      HRMApp.showToast(`Đã cập nhật tiến độ ${code}`);
+      render(currentRole);
+    };
+    window.gradeApp = (id) => {
+      HRMStore.update(d => { const a = d.appraisals.find(x => x.id === id); if (a) { a.mgrScore = '9.1 / 10'; a.rank = 'Loại A (Xuất sắc)'; } });
+      HRMApp.showToast(`Đã chấm đánh giá định kỳ!`);
+      render(currentRole);
+    };
+    window.selfApp = (id) => {
+      HRMStore.update(d => { const a = d.appraisals.find(x => x.id === id); if (a) a.selfScore = '9.0 / 10'; });
+      HRMApp.showToast(`Đã gửi bản tự đánh giá!`);
+      render(currentRole);
+    };
+    window.openOkrModal = () => {
+      const okrs = HRMStore.get().okrs;
+      const sel = document.getElementById('okrSelect');
+      sel.innerHTML = okrs.map(o => `<option value="${o.id}">[${o.level}] ${o.title}</option>`).join('');
+      const syncSlider = () => {
+        const cur = okrs.find(o => o.id === sel.value);
+        if (cur) {
+          document.getElementById('okrRange').value = cur.progress;
+          document.getElementById('okrPctLabel').textContent = cur.progress + '%';
+        }
+      };
+      sel.onchange = syncSlider;
+      syncSlider();
+      document.getElementById('okrModal').classList.add('open');
+    };
+    window.saveOkrCheckin = () => {
+      const id = document.getElementById('okrSelect').value;
+      const pct = Number(document.getElementById('okrRange').value);
+      HRMStore.update(d => { const o = d.okrs.find(x => x.id === id); if (o) o.progress = pct; });
+      document.getElementById('okrModal').classList.remove('open');
+      HRMApp.showToast(`Đã lưu Check-in OKR (${pct}%)!`);
+      activeTab = 'okr';
+      render(currentRole);
+    };
+    window.createAppraisal = () => {
+      const cycle = document.getElementById('aCycle').value.trim() || 'Đánh giá kỳ mới';
+      const emp = document.getElementById('aEmp').value.trim() || 'Đỗ Minh Khang';
+      HRMStore.update(d => {
+        d.appraisals.unshift({ id: `DG-0${d.appraisals.length + 1}`, emp, dept: 'Kỹ thuật', team: true, self: false, cycle, selfScore: 'Chưa tự chấm', mgrScore: 'Chờ quản lý chấm', rank: 'Đang xét' });
+      });
+      document.getElementById('appModal').classList.remove('open');
+      HRMApp.showToast(`Đã mở kỳ đánh giá cho ${emp}`);
+      activeTab = 'appraisal';
+      render(currentRole);
+    };
 
     HRMApp.initShell({
       activeKey: 'performance',

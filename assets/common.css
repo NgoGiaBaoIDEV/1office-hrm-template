@@ -391,3 +391,40 @@ tbody tr:last-child td { border-bottom: none; }
 }
 .sw-on { background: var(--ok-bg); color: var(--ok-fg); }
 .sw-off { background: #F1F5F9; color: var(--slate-600); border-color: var(--border); }
+
+/* MOBILE DRAWER SIDEBAR */
+.menu-toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: #fff;
+  color: var(--navy);
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+}
+.sidebar-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  z-index: 45;
+}
+.sidebar-overlay.open { display: block; }
+
+@media (max-width: 900px) {
+  .menu-toggle { display: inline-flex; }
+  .sidebar {
+    position: fixed;
+    left: -270px;
+    top: 0;
+    bottom: 0;
+    z-index: 50;
+    transition: left 0.22s ease;
+    overflow-y: auto;
+  }
+  .sidebar.mobile-open { left: 0; }
+}

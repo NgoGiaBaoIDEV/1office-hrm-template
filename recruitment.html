@@ -62,6 +62,7 @@
     </div>
   </div>
 
+  <script src="assets/store.js"></script>
   <script src="assets/common.js"></script>
   <script>
     const stages = [
@@ -69,26 +70,6 @@
       { key: 'interview', title: '2. Phỏng vấn (M01-04)' },
       { key: 'offer', title: '3. Gửi Offer' },
       { key: 'hired', title: '4. Trúng tuyển (→ M02)' }
-    ];
-
-    const candidates = [
-      { id: 'UV-01', name: 'Trần Hoàng Long', pos: 'Frontend Developer', dept: 'Kỹ thuật', team: true, score: '92% AI Match', stage: 'cv', pvNote: 'Chưa phỏng vấn', exp: '2.5 năm React/TS' },
-      { id: 'UV-02', name: 'Đặng Thảo Vy', pos: 'UI/UX Designer', dept: 'Kỹ thuật', team: true, score: '88% AI Match', stage: 'interview', pvNote: 'Hẹn PV 15:30 hôm nay', exp: '3 năm Figma/Design System' },
-      { id: 'UV-03', name: 'Ngô Văn Hùng', pos: 'Backend NodeJS', dept: 'Kỹ thuật', team: true, score: '95% AI Match', stage: 'offer', pvNote: 'Đạt 9/10 chuyên môn', exp: '4 năm NodeJS/SQL' },
-      { id: 'UV-04', name: 'Phạm Quỳnh Anh', pos: 'Chuyên viên C&B', dept: 'Nhân sự', team: false, score: '90% AI Match', stage: 'interview', pvNote: 'Chờ HR đánh giá', exp: '3 năm Payroll/IVAN' },
-      { id: 'UV-05', name: 'Lê Minh Tuấn', pos: 'Account Executive', dept: 'Kinh doanh', team: false, score: '86% AI Match', stage: 'cv', pvNote: 'Mới nhận CV', exp: '2 năm B2B SaaS' },
-      { id: 'UV-06', name: 'Bùi Hải Yến', pos: 'QA Automation', dept: 'Kỹ thuật', team: true, score: 'Đạt vòng cuối', stage: 'hired', pvNote: 'Đã ký Offer, chờ onboard', exp: '3 năm Playwright' }
-    ];
-
-    const requisitions = [
-      { code: 'DX-2612-01', pos: 'Senior Backend NodeJS', dept: 'Kỹ thuật', team: true, qty: 2, budget: '30–40 triệu', status: 'pending' },
-      { code: 'DX-2612-02', pos: 'Frontend Developer (React)', dept: 'Kỹ thuật', team: true, qty: 2, budget: '18–25 triệu', status: 'approved' },
-      { code: 'DX-2612-03', pos: 'Chuyên viên C&amp;B', dept: 'Nhân sự', team: false, qty: 1, budget: '15–20 triệu', status: 'approved' }
-    ];
-
-    const campaigns = [
-      { code: 'CD-Q4-01', name: 'Tuyển dụng Khối Công nghệ Q4/2026', channel: 'TopCV, LinkedIn, ITviec', applicants: 124, status: 'Đang chạy' },
-      { code: 'CD-Q4-02', name: 'Tuyển thực tập sinh Frontend (TTS_FE)', channel: 'Website Công ty, Đại học', applicants: 68, status: 'Đang chạy' }
     ];
 
     let currentRole = HRMApp.getRole();
@@ -105,6 +86,7 @@
 
     function render(role) {
       currentRole = role;
+      const data = HRMStore.get();
       const ws = document.getElementById('workspaceCard');
       const kpi = document.getElementById('kpiGrid');
       const actions = document.getElementById('headerActions');
@@ -125,10 +107,10 @@
       document.getElementById('pageTitle').innerHTML = headings[subView][0];
       document.getElementById('scrChip').textContent = headings[subView][1];
 
-      const scoped = role === 'MGR' ? candidates.filter(c => c.team) : candidates;
+      const scoped = role === 'MGR' ? data.candidates.filter(c => c.team) : data.candidates;
       const scopeMap = { HR: 'ALL · Full CRUD Tuyển dụng', MGR: 'TEAM · Đề xuất &amp; Chấm phỏng vấn (Kỹ thuật)', DIR: 'ALL · Phê duyệt định biên (Read/Approve)' };
       const subMap = {
-        HR: 'Quản lý chiến dịch, sàng lọc CV AI, phỏng vấn và chuyển hồ sơ trúng tuyển sang Core HR (M02).',
+        HR: 'Chuyển ứng viên sang Trúng tuyển sẽ tự động tạo Hồ sơ nhân sự (M02) &amp; Hồ sơ BHXH chờ IVAN (M05).',
         MGR: 'Đề xuất nhu cầu tuyển dụng cho phòng Kỹ thuật và chấm điểm đánh giá ứng viên phỏng vấn.',
         DIR: 'Theo dõi tiến độ lấp đầy định biên và phê duyệt các đề xuất tuyển dụng mới.'
       };
@@ -136,18 +118,19 @@
       document.getElementById('scopeChip').textContent = scopeMap[role];
       document.getElementById('roleSub').textContent = subMap[role];
       actions.innerHTML = (role === 'HR' || role === 'MGR')
-        ? `<button class="btn btn-primary" onclick="document.getElementById('reqModal').classList.add('open')">+ Đề xuất tuyển (M01-01)</button>`
+        ? `<button class="btn btn-primary" onclick="document.getElementById('reqModal').classList.add('open')">+ Đề xuất tuyển (M01-01)</button>
+           <a class="btn" href="employees.html">Xem Core HR (M02) →</a>`
         : `<button class="btn btn-primary" onclick="setSubView('requisitions')">Xem định biên chờ duyệt</button>`;
 
       kpi.innerHTML = [
-        { label: 'Ứng viên Pipeline', val: scoped.length, sub: 'Đang theo dõi theo vòng' },
+        { label: 'Ứng viên Pipeline', val: scoped.length, sub: 'Lưu bền vững trên Store' },
         { label: 'Chờ phỏng vấn (M01-04)', val: scoped.filter(c => c.stage === 'interview').length, sub: 'Click thẻ để chấm PV' },
-        { label: 'Đề xuất chờ duyệt (M01-01)', val: requisitions.filter(r => r.status === 'pending').length, sub: 'Chờ Ban Lãnh đạo duyệt' },
-        { label: 'Trúng tuyển (→ M02)', val: scoped.filter(c => c.stage === 'hired').length, sub: 'Đồng bộ sang Hồ sơ nhân sự' }
+        { label: 'Đề xuất chờ duyệt (M01-01)', val: data.requisitions.filter(r => r.status === 'pending').length, sub: 'Chờ Ban Lãnh đạo duyệt' },
+        { label: 'Đã chuyển sang M02', val: scoped.filter(c => c.stage === 'hired').length, sub: 'Tự động tạo Hồ sơ &amp; BHXH' }
       ].map(k => `<div class="kpi-card"><div class="kpi-label">${k.label}</div><div class="kpi-val">${k.val}</div><div class="kpi-sub">${k.sub}</div></div>`).join('');
 
       if (subView === 'requisitions') {
-        const scopedReq = role === 'MGR' ? requisitions.filter(r => r.team) : requisitions;
+        const scopedReq = role === 'MGR' ? data.requisitions.filter(r => r.team) : data.requisitions;
         ws.innerHTML = `
           <div class="card-head"><h2>Định biên &amp; Đề xuất tuyển dụng (${scopedReq.length})</h2></div>
           <div class="table-wrap">
@@ -185,7 +168,7 @@
             <table>
               <thead><tr><th>Mã CD</th><th>Tên chiến dịch</th><th>Kênh đăng tin</th><th>Hồ sơ thu về</th><th>Trạng thái</th></tr></thead>
               <tbody>
-                ${campaigns.map(c => `
+                ${data.campaigns.map(c => `
                   <tr>
                     <td><span class="req-id">${c.code}</span></td>
                     <td><strong>${c.name}</strong></td>
@@ -202,7 +185,7 @@
       ws.innerHTML = `
         <div class="card-head">
           <h2>Pipeline Ứng viên (Kanban ATS · Click thẻ để chấm phỏng vấn M01-04)</h2>
-          <span style="font-size:12px;color:var(--slate-600);">Luồng: M01 Tuyển dụng → M02 Thông tin nhân sự</span>
+          <span style="font-size:12px;color:var(--slate-600);">Luồng thật: M01 Trúng tuyển → Tự động tạo Hồ sơ M02 &amp; BHXH M05</span>
         </div>
         <div class="card-body">
           <div class="kanban">
@@ -232,24 +215,40 @@
     }
 
     window.approveReq = (code) => {
-      const r = requisitions.find(x => x.code === code);
-      if (r) { r.status = 'approved'; HRMApp.showToast(`Đã phê duyệt định biên ${code}`); render(currentRole); }
+      HRMStore.update(data => {
+        const r = data.requisitions.find(x => x.code === code);
+        if (r) r.status = 'approved';
+      });
+      HRMApp.showToast(`Đã phê duyệt định biên ${code}`);
+      HRMApp.refreshShellBadges();
+      render(currentRole);
     };
 
     window.moveStage = (id) => {
       const order = ['cv', 'interview', 'offer', 'hired'];
-      const c = candidates.find(x => x.id === id);
-      if (!c) return;
-      const idx = order.indexOf(c.stage);
-      if (idx < order.length - 1) {
-        c.stage = order[idx + 1];
-        HRMApp.showToast(c.stage === 'hired' ? `${c.name} trúng tuyển — sẵn sàng tạo Hồ sơ M02!` : `Đã chuyển ${c.name} sang vòng tiếp theo`);
-        render(currentRole);
-      }
+      let msg = '';
+      HRMStore.update(data => {
+        const c = data.candidates.find(x => x.id === id);
+        if (!c) return;
+        const nextIdx = order.indexOf(c.stage) + 1;
+        if (nextIdx >= order.length) return;
+        const nextStage = order[nextIdx];
+        if (nextStage === 'hired') {
+          const empId = HRMStore.hireCandidate(data, id);
+          msg = empId ? `${c.name} trúng tuyển → Đã tự động tạo Hồ sơ ${empId} bên M02!` : `${c.name} đã hoàn tất tuyển dụng.`;
+        } else {
+          c.stage = nextStage;
+          msg = `Đã chuyển ${c.name} sang vòng tiếp theo`;
+        }
+      });
+      if (msg) HRMApp.showToast(msg);
+      HRMApp.refreshShellBadges();
+      render(currentRole);
     };
 
     window.openCand = (id) => {
-      const c = candidates.find(x => x.id === id);
+      const data = HRMStore.get();
+      const c = data.candidates.find(x => x.id === id);
       if (!c) return;
       document.getElementById('cdTitle').textContent = `${c.id} · ${c.name}`;
       document.getElementById('cdDetails').innerHTML = `
@@ -270,11 +269,19 @@
     };
     window.closeCandDrawer = () => document.getElementById('candDrawer').classList.remove('open');
     window.savePv = (id) => {
-      const c = candidates.find(x => x.id === id);
       const note = document.getElementById('pvInput').value.trim() || 'Đạt vòng phỏng vấn chuyên môn';
-      if (c) { c.pvNote = note; if (currentRole === 'HR') c.stage = 'offer'; }
+      let name = '';
+      HRMStore.update(data => {
+        const c = data.candidates.find(x => x.id === id);
+        if (c) {
+          name = c.name;
+          c.pvNote = note;
+          if (currentRole === 'HR') c.stage = 'offer';
+        }
+      });
       closeCandDrawer();
-      HRMApp.showToast(`Đã lưu đánh giá phỏng vấn cho ${c.name}`);
+      HRMApp.showToast(`Đã lưu đánh giá phỏng vấn cho ${name}`);
+      HRMApp.refreshShellBadges();
       render(currentRole);
     };
 
@@ -282,10 +289,14 @@
       const pos = document.getElementById('reqPos').value.trim() || 'Nhân sự mới';
       const dept = document.getElementById('reqDept').value;
       const qty = parseInt(document.getElementById('reqQty').value || '1', 10);
-      const code = `DX-2612-0${requisitions.length + 1}`;
-      requisitions.unshift({ code, pos, dept, team: dept === 'Kỹ thuật', qty, budget: 'Thỏa thuận', status: 'pending' });
+      let code = '';
+      HRMStore.update(data => {
+        code = `DX-2612-0${data.requisitions.length + 1}`;
+        data.requisitions.unshift({ code, pos, dept, team: dept === 'Kỹ thuật', qty, budget: 'Thỏa thuận', status: 'pending' });
+      });
       document.getElementById('reqModal').classList.remove('open');
       HRMApp.showToast(`Đã gửi đề xuất ${code}: ${pos}`);
+      HRMApp.refreshShellBadges();
       setSubView('requisitions');
     };
 

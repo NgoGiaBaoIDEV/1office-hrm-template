@@ -60,12 +60,16 @@
       <h3>Tạo đơn từ mới (M03-03 · Cổng ESS)</h3>
       <div class="fg">
         <label>Loại đơn</label>
-        <select id="newType">
+        <select id="newType" onchange="document.getElementById('otHoursGroup').style.display=this.value==='Làm thêm giờ (OT)'?'block':'none'">
           <option value="Nghỉ phép năm">Nghỉ phép năm</option>
           <option value="Làm thêm giờ (OT)">Làm thêm giờ (OT)</option>
           <option value="Nghỉ bù">Nghỉ bù</option>
           <option value="Giải trình công">Giải trình công</option>
         </select>
+      </div>
+      <div class="fg" id="otHoursGroup" style="display:none;">
+        <label>Số giờ OT đăng ký (đồng bộ sang Lương M04)</label>
+        <input type="number" step="0.5" min="0.5" id="newOtHours" value="2.0" />
       </div>
       <div class="fg"><label>Thời gian áp dụng</label><input type="text" id="newTime" value="18/12/2026 (1.0 ngày)" /></div>
       <div class="fg"><label>Lý do chi tiết</label><textarea id="newReason" rows="3" placeholder="Nhập lý do gửi Quản lý trực tiếp phê duyệt..."></textarea></div>
@@ -76,68 +80,15 @@
     </div>
   </div>
 
+  <script src="assets/store.js"></script>
   <script src="assets/common.js"></script>
   <script>
-    const requests = [
-      { code: 'DON-2612-01', emp: 'Nguyễn Minh Anh', empId: 'NV0102', dept: 'Kỹ thuật', team: true, self: true, type: 'Nghỉ phép năm', time: '16/12/2026 (1.0 ngày)', reason: 'Giải quyết việc gia đình', status: 'pending', created: '15/12/2026 09:15' },
-      { code: 'DON-2612-02', emp: 'Trần Quốc Bảo', empId: 'NV0118', dept: 'Kỹ thuật', team: true, self: false, type: 'Làm thêm giờ (OT)', time: '14/12/2026 (3.5 giờ)', reason: 'Deploy bản vá đồng bộ công - lương', status: 'pending', created: '15/12/2026 08:40' },
-      { code: 'DON-2612-03', emp: 'Lê Thu Hương', empId: 'NV0145', dept: 'Kỹ thuật', team: true, self: false, type: 'Giải trình công', time: '12/12/2026 (Ca sáng)', reason: 'Gặp khách hàng ngoài VP, quên GPS check-in', status: 'approved', created: '12/12/2026 17:20' },
-      { code: 'DON-2612-04', emp: 'Nguyễn Minh Anh', empId: 'NV0102', dept: 'Kỹ thuật', team: true, self: true, type: 'Nghỉ bù', time: '11/12/2026 (0.5 ngày)', reason: 'Nghỉ bù giờ OT cuối tuần', status: 'approved', created: '10/12/2026 14:10' },
-      { code: 'DON-2612-05', emp: 'Phạm Hoàng Nam', empId: 'NV0204', dept: 'Kinh doanh', team: false, self: false, type: 'Làm thêm giờ (OT)', time: '15/12/2026 (2.0 giờ)', reason: 'Hỗ trợ chốt hợp đồng cuối quý', status: 'pending', created: '15/12/2026 10:05' },
-      { code: 'DON-2612-06', emp: 'Vũ Ngọc Linh', empId: 'NV0311', dept: 'Nhân sự', team: false, self: false, type: 'Nghỉ phép năm', time: '09/12/2026 (0.5 ngày)', reason: 'Khám sức khỏe định kỳ', status: 'rejected', created: '08/12/2026 16:30' }
-    ];
-
-    const timesheets = [
-      { id: 'NV0102', emp: 'Nguyễn Minh Anh', dept: 'Kỹ thuật', team: true, self: true, method: 'FaceID VP', std: 22, actual: 21.5, ot: '2.0h', late: 0, locked: false },
-      { id: 'NV0118', emp: 'Trần Quốc Bảo', dept: 'Kỹ thuật', team: true, self: false, method: 'FaceID VP', std: 22, actual: 22.0, ot: '5.5h', late: 0, locked: false },
-      { id: 'NV0145', emp: 'Lê Thu Hương', dept: 'Kỹ thuật', team: true, self: false, method: 'GPS Mobile', std: 22, actual: 21.0, ot: '0h', late: 1, locked: false },
-      { id: 'NV0204', emp: 'Phạm Hoàng Nam', dept: 'Kinh doanh', team: false, self: false, method: 'GPS Mobile', std: 22, actual: 22.0, ot: '0h', late: 0, locked: false }
-    ];
-
-    const shifts = [
-      { code: 'CA-HC', name: 'Ca Hành chính', time: '08:30 – 17:30', dept: 'Khối Văn phòng / Kỹ thuật', assigned: 'Nguyễn Minh Anh, Trần Quốc Bảo, Lê Thu Hương', status: 'Đang áp dụng' },
-      { code: 'CA-L1', name: 'Ca Linh hoạt (Flex)', time: '09:00 – 18:00', dept: 'Kỹ thuật (Dev/QA)', assigned: 'Đỗ Minh Khang', status: 'Đang áp dụng' },
-      { code: 'CA-GAY', name: 'Ca Gãy / Xoay ca CSKH', time: '08:00 – 12:00 & 17:00 – 21:00', dept: 'Kinh doanh / CSKH', assigned: 'Phạm Hoàng Nam', status: 'Đang áp dụng' }
-    ];
-
     let currentRole = HRMApp.getRole();
     let subView = 'requests';
     let currentTab = 'all';
     let searchKeyword = '';
     let typeFilter = 'all';
     let deptFilter = 'all';
-    let sheetLocked = false;
-
-    const roleMeta = {
-      MGR: {
-        scope: 'TEAM · Phòng Kỹ thuật (R/U/A)',
-        sub: 'Phê duyệt đơn từ, theo dõi bảng công đội ngũ (M03-01) và xếp ca làm việc (M03-02).',
-        actions: `<button class="btn" onclick="setSubView('shifts')">Xếp ca Team (M03-02)</button>
-                  <button class="btn btn-primary" onclick="approveAllPending()">Duyệt nhanh tất cả</button>`
-      },
-      EMP: {
-        scope: 'SELF · Nguyễn Minh Anh (C/R/D*)',
-        sub: 'Chấm công GPS/FaceID, tạo đơn nghỉ phép/OT trực tuyến và xem lịch ca cá nhân.',
-        actions: `<button class="btn" onclick="HRMApp.showToast('Đã ghi nhận chấm công GPS lúc ' + new Date().toLocaleTimeString('vi-VN'))">Chấm công nhanh (GPS)</button>
-                  <button class="btn btn-primary" id="openModalBtn">+ Tạo đơn mới</button>`
-      },
-      HR: {
-        scope: 'ALL · Toàn công ty (CRUDX)',
-        sub: 'Giám sát đơn từ, cấu hình ca kíp, khóa bảng công tháng và đồng bộ sang Bảng lương (M04-02).',
-        actions: `<button class="btn" onclick="lockTimesheet()">${sheetLocked ? 'Đã khóa công T12 ✓' : 'Chốt công T12 (M03-01)'}</button>
-                  <a class="btn btn-primary" href="payroll.html">Đồng bộ Payroll (M04-02) →</a>`
-      },
-      DIR: {
-        scope: 'ALL · Ban Lãnh đạo (Read-Only)',
-        sub: 'Theo dõi tổng quan tỷ lệ chuyên cần, làm thêm giờ và trạng thái chốt công toàn công ty.',
-        actions: `<a class="btn" href="index.html">Xem Dashboard điều hành →</a>`
-      },
-      ADM: {
-        scope: 'SYSTEM · Cấu hình Rule (Ẩn dữ liệu đơn)',
-        sub: 'System Admin chỉ cấu hình kết nối thiết bị FaceID/GPS và luồng duyệt động (M10-03).',
-        actions: `<a class="btn btn-dark" href="settings.html">Mở Cấu hình RBAC (M10)</a>`
-      }
-    };
 
     function getScoped(list) {
       if (currentRole === 'EMP') return list.filter(r => r.self);
@@ -156,20 +107,50 @@
     window.setSubView = setSubView;
 
     function render() {
-      const meta = roleMeta[currentRole];
-      const scopedReq = getScoped(requests);
-      const badge = document.getElementById('sidePending');
-      if (badge) badge.textContent = scopedReq.filter(r => r.status === 'pending').length;
+      const data = HRMStore.get();
+      const scopedReq = getScoped(data.requests);
 
+      const roleMeta = {
+        MGR: {
+          scope: 'TEAM · Phòng Kỹ thuật (R/U/A)',
+          sub: 'Duyệt đơn (M03-03), theo dõi bảng công đội ngũ (M03-01) và xếp ca làm việc trực tiếp (M03-02).',
+          actions: `<button class="btn" onclick="setSubView('shifts')">Xếp ca Team (M03-02)</button>
+                    <button class="btn btn-primary" onclick="approveAllPending()">Duyệt nhanh tất cả</button>`
+        },
+        EMP: {
+          scope: 'SELF · Nguyễn Minh Anh (C/R/D*)',
+          sub: 'Chấm công GPS/FaceID, tạo đơn nghỉ phép/OT trực tuyến (lưu bền vững) và xem lịch ca cá nhân.',
+          actions: `<button class="btn" onclick="quickCheckIn()">Chấm công nhanh (GPS)</button>
+                    <button class="btn btn-primary" id="openModalBtn">+ Tạo đơn mới</button>`
+        },
+        HR: {
+          scope: 'ALL · Toàn công ty (CRUDX)',
+          sub: 'Giám sát đơn từ, cấu hình &amp; phân ca, khóa bảng công tháng và đồng bộ sang Bảng lương (M04-02).',
+          actions: `<button class="btn" onclick="toggleLockTimesheet()">${data.timesheetLocked ? 'Mở khóa công T12' : 'Chốt công T12 (M03-01)'}</button>
+                    <a class="btn btn-primary" href="payroll.html">Đồng bộ Payroll (M04-02) →</a>`
+        },
+        DIR: {
+          scope: 'ALL · Ban Lãnh đạo (Read-Only)',
+          sub: 'Theo dõi tổng quan tỷ lệ chuyên cần, làm thêm giờ và trạng thái chốt công toàn công ty.',
+          actions: `<a class="btn" href="index.html">Xem Dashboard điều hành →</a>`
+        },
+        ADM: {
+          scope: 'SYSTEM · Cấu hình Rule (Ẩn dữ liệu đơn)',
+          sub: 'System Admin chỉ cấu hình kết nối thiết bị FaceID/GPS và luồng duyệt động (M10-03).',
+          actions: `<a class="btn btn-dark" href="settings.html">Mở Cấu hình RBAC (M10)</a>`
+        }
+      };
+
+      const meta = roleMeta[currentRole];
       const headings = {
         requests: ['Quản lý Đơn từ trực tuyến (Phép, OT, Nghỉ bù)', 'M03-03'],
         timesheets: ['Bảng chấm công tổng hợp (FaceID / GPS / Máy CC)', 'M03-01'],
-        shifts: ['Quản lý Ca làm việc &amp; Phân ca', 'M03-02']
+        shifts: ['Quản lý Ca làm việc &amp; Phân ca theo Nhân sự', 'M03-02']
       };
       document.getElementById('pageHeading').innerHTML = headings[subView][0];
       document.getElementById('scrChip').textContent = headings[subView][1];
       document.getElementById('scopeChip').textContent = meta.scope;
-      document.getElementById('roleSub').textContent = meta.sub;
+      document.getElementById('roleSub').innerHTML = meta.sub;
       document.getElementById('headerActions').innerHTML = meta.actions;
 
       const openModalBtn = document.getElementById('openModalBtn');
@@ -177,16 +158,16 @@
 
       const kpis = currentRole === 'ADM'
         ? [
-            { label: 'Quy trình duyệt đang bật', val: '4 luồng', sub: 'Phép, OT, Nghỉ bù, Giải trình' },
+            { label: 'Quy trình duyệt đang bật', val: `${data.workflows.filter(w => w.enabled).length} luồng`, sub: 'Cấu hình tại M10-03' },
             { label: 'Thiết bị chấm công online', val: '12 / 12', sub: 'FaceID + GPS Mobile Sync' },
-            { label: 'Cấu hình ca chuẩn', val: shifts.length + ' ca', sub: 'Hành chính, Linh hoạt, Ca gãy' },
+            { label: 'Cấu hình ca chuẩn', val: `${data.shifts.length} ca`, sub: 'Hành chính, Linh hoạt, Ca gãy' },
             { label: 'Trạng thái dữ liệu', val: 'Protected', sub: 'Ẩn dữ liệu chi tiết với Admin' }
           ]
         : [
-            { label: 'Đơn chờ xử lý (M03-03)', val: scopedReq.filter(r => r.status === 'pending').length, sub: 'Đồng bộ tức thì vào công' },
-            { label: 'Công chuẩn tháng 12', val: '22 công', sub: 'Đang theo dõi trên M03-01' },
-            { label: 'Ca làm việc đang áp dụng', val: shifts.length + ' loại ca', sub: 'Cấu hình M03-02' },
-            { label: 'Trạng thái kỳ công T12', val: sheetLocked ? 'Đã chốt' : 'Đang mở', sub: 'Liên thông sang M04 Payroll' }
+            { label: 'Đơn chờ xử lý (M03-03)', val: scopedReq.filter(r => r.status === 'pending').length, sub: 'Đồng bộ Dashboard & Inbox' },
+            { label: 'Công chuẩn tháng 12', val: '22 công', sub: 'Theo dõi tại M03-01' },
+            { label: 'Ca làm việc đang áp dụng', val: `${data.shifts.length} loại ca`, sub: 'Phân ca trực tiếp tại M03-02' },
+            { label: 'Trạng thái kỳ công T12', val: data.timesheetLocked ? 'Đã chốt' : 'Đang mở', sub: 'Liên thông sang M04 Payroll' }
           ];
       document.getElementById('kpiGrid').innerHTML = kpis.map(k => `<div class="kpi-card"><div class="kpi-label">${k.label}</div><div class="kpi-val">${k.val}</div><div class="kpi-sub">${k.sub}</div></div>`).join('');
 
@@ -194,7 +175,7 @@
       if (currentRole === 'ADM') {
         HRMApp.renderGuard(ws, {
           title: 'Phạm vi bảo mật dữ liệu nghiệp vụ (RBAC Guard)',
-          desc: 'Theo Ma trận Phân quyền 1HRM (M03 & M10), System Admin (ADM) chỉ quản trị kết nối thiết bị chấm công & Luồng duyệt động (M10-03), không xem dữ liệu đơn từ hay bảng công chi tiết của nhân sự.',
+          desc: 'Theo Ma trận Phân quyền 1HRM (M03 & M10), System Admin (ADM) chỉ quản trị kết nối thiết bị chấm công & Luồng duyệt động (M10-03), không xem dữ liệu đơn từ hay bảng công chi tiết.',
           switchTo: 'MGR',
           switchLabel: 'Chuyển thử sang quyền Quản lý (MGR)'
         });
@@ -202,26 +183,30 @@
       }
 
       if (subView === 'timesheets') {
-        const scopedTs = getScoped(timesheets);
+        const scopedTs = getScoped(data.timesheets);
         ws.innerHTML = `
           <div class="card-head">
-            <h2>Bảng chấm công tháng 12/2026 (${scopedTs.length} nhân sự)</h2>
-            <span class="badge ${sheetLocked ? 'b-approved' : 'b-pending'}">${sheetLocked ? 'Đã chốt công → Đổ M04' : 'Đang cập nhật Real-time'}</span>
+            <h2>Bảng chấm công tháng 12/2026 (${scopedTs.length} nhân sự · Cộng OT đã duyệt từ M03-03)</h2>
+            <span class="badge ${data.timesheetLocked ? 'b-approved' : 'b-pending'}">${data.timesheetLocked ? 'Đã chốt công → Đổ M04' : 'Đang cập nhật Real-time'}</span>
           </div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Mã NV</th><th>Nhân sự</th><th>Phòng ban</th><th>Hình thức CC</th><th>Công thực tế / Chuẩn</th><th>OT (M03-03)</th><th>Đi muộn</th></tr></thead>
+              <thead><tr><th>Mã NV</th><th>Nhân sự</th><th>Phòng ban</th><th>Hình thức CC</th><th>Công thực tế / Chuẩn</th><th>OT gốc + Đơn duyệt</th><th>Đi muộn</th></tr></thead>
               <tbody>
-                ${scopedTs.map(t => `
-                  <tr>
-                    <td><span class="req-id">${t.id}</span></td>
-                    <td><strong>${t.emp}</strong></td>
-                    <td>${t.dept}</td>
-                    <td><span class="badge b-info">${t.method}</span></td>
-                    <td><strong>${t.actual}</strong> / ${t.std}</td>
-                    <td>${t.ot}</td>
-                    <td>${t.late > 0 ? `<span class="badge b-pending">${t.late} lần</span>` : '<span class="badge b-approved">0</span>'}</td>
-                  </tr>`).join('')}
+                ${scopedTs.map(t => {
+                  const approvedOt = HRMStore.getApprovedOtForEmp(data, t.id);
+                  const totalOt = (t.baseOt + approvedOt).toFixed(1);
+                  return `
+                    <tr>
+                      <td><span class="req-id">${t.id}</span></td>
+                      <td><strong>${t.emp}</strong></td>
+                      <td>${t.dept}</td>
+                      <td><span class="badge b-info">${t.method}</span></td>
+                      <td><strong>${t.actual}</strong> / ${t.std}</td>
+                      <td><strong>${totalOt}h</strong> <small style="color:var(--slate-600);">(${t.baseOt}h + ${approvedOt}h)</small></td>
+                      <td>${t.late > 0 ? `<span class="badge b-pending">${t.late} lần</span>` : '<span class="badge b-approved">0</span>'}</td>
+                    </tr>`;
+                }).join('')}
               </tbody>
             </table>
           </div>`;
@@ -229,24 +214,33 @@
       }
 
       if (subView === 'shifts') {
+        const scopedEmp = getScoped(data.employees);
+        const canAssign = (currentRole === 'HR' || currentRole === 'MGR');
         ws.innerHTML = `
           <div class="card-head">
-            <h2>Danh mục Ca làm việc &amp; Phân ca (M03-02)</h2>
-            ${(currentRole === 'HR' || currentRole === 'MGR') ? `<button class="btn btn-primary" onclick="HRMApp.showToast('Đã lưu phân ca làm việc tuần mới!')">Lưu phân ca</button>` : ''}
+            <h2>Danh mục Ca &amp; Phân ca cho Nhân sự (M03-02)</h2>
+            <span style="font-size:12px;color:var(--slate-600);">${canAssign ? 'Chọn ca trực tiếp để lưu phân ca' : 'Chế độ xem lịch ca'}</span>
           </div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Mã ca</th><th>Tên ca làm việc</th><th>Khung giờ</th><th>Phòng ban áp dụng</th><th>Nhân sự đang xếp ca</th><th>Trạng thái</th></tr></thead>
+              <thead><tr><th>Mã NV</th><th>Nhân sự</th><th>Phòng ban</th><th>Ca làm việc đang gán</th><th>Khung giờ áp dụng</th></tr></thead>
               <tbody>
-                ${shifts.map(s => `
-                  <tr>
-                    <td><span class="req-id">${s.code}</span></td>
-                    <td><strong>${s.name}</strong></td>
-                    <td>${s.time}</td>
-                    <td>${s.dept}</td>
-                    <td>${s.assigned}</td>
-                    <td><span class="badge b-approved">${s.status}</span></td>
-                  </tr>`).join('')}
+                ${scopedEmp.map(e => {
+                  const sh = data.shifts.find(s => s.code === e.shift) || data.shifts[0];
+                  return `
+                    <tr>
+                      <td><span class="req-id">${e.id}</span></td>
+                      <td><strong>${e.name}</strong></td>
+                      <td>${e.dept}</td>
+                      <td>
+                        ${canAssign ? `
+                          <select class="select" onchange="assignShift('${e.id}', this.value)">
+                            ${data.shifts.map(s => `<option value="${s.code}" ${e.shift===s.code?'selected':''}>${s.code} · ${s.name}</option>`).join('')}
+                          </select>` : `<span class="badge b-info">${sh.code} · ${sh.name}</span>`}
+                      </td>
+                      <td>${sh.time}</td>
+                    </tr>`;
+                }).join('')}
               </tbody>
             </table>
           </div>`;
@@ -351,28 +345,63 @@
       const next = document.getElementById('searchBox');
       if (next) { next.focus(); next.setSelectionRange(pos, pos); }
     };
-    window.lockTimesheet = () => {
-      sheetLocked = true;
-      HRMApp.showToast('Đã chốt bảng công tháng 12/2026 và sẵn sàng đồng bộ sang M04!');
+    window.assignShift = (empId, shiftCode) => {
+      HRMStore.update(data => {
+        const emp = data.employees.find(e => e.id === empId);
+        if (emp) emp.shift = shiftCode;
+      });
+      HRMApp.showToast(`Đã phân ca ${shiftCode} cho ${empId}`);
+      render();
+    };
+    window.quickCheckIn = () => {
+      HRMStore.update(data => {
+        const ts = data.timesheets.find(t => t.id === 'NV0102');
+        if (ts) ts.actual = Math.min(22, Number((ts.actual + 0.5).toFixed(1)));
+      });
+      HRMApp.showToast('Đã ghi nhận chấm công GPS (+0.5 công) vào M03-01!');
+      render();
+    };
+    window.toggleLockTimesheet = () => {
+      let locked = false;
+      HRMStore.update(data => {
+        data.timesheetLocked = !data.timesheetLocked;
+        locked = data.timesheetLocked;
+      });
+      HRMApp.showToast(locked ? 'Đã chốt bảng công T12 và đồng bộ sang M04!' : 'Đã mở khóa lại bảng công T12');
+      HRMApp.refreshShellBadges();
       render();
     };
     window.setStatus = (code, status) => {
-      const target = requests.find(r => r.code === code);
-      if (target) { target.status = status; HRMApp.showToast(`${status === 'approved' ? 'Đã duyệt' : 'Đã từ chối'} đơn ${code}`); render(); }
+      HRMStore.update(data => {
+        const target = data.requests.find(r => r.code === code);
+        if (target) target.status = status;
+      });
+      HRMApp.showToast(`${status === 'approved' ? 'Đã duyệt' : 'Đã từ chối'} đơn ${code}`);
+      HRMApp.refreshShellBadges();
+      render();
     };
     window.approveAllPending = () => {
       let count = 0;
-      requests.forEach(r => { if (r.team && r.status === 'pending') { r.status = 'approved'; count++; } });
+      HRMStore.update(data => {
+        data.requests.forEach(r => { if (r.team && r.status === 'pending') { r.status = 'approved'; count++; } });
+      });
       HRMApp.showToast(count ? `Đã duyệt nhanh ${count} đơn của Team!` : 'Không có đơn chờ duyệt.');
+      HRMApp.refreshShellBadges();
       render();
     };
     window.cancelReq = (code) => {
-      const idx = requests.findIndex(r => r.code === code);
-      if (idx !== -1) { requests.splice(idx, 1); HRMApp.showToast(`Đã hủy đơn ${code}`); render(); }
+      HRMStore.update(data => {
+        const idx = data.requests.findIndex(r => r.code === code);
+        if (idx !== -1) data.requests.splice(idx, 1);
+      });
+      HRMApp.showToast(`Đã hủy đơn ${code}`);
+      HRMApp.refreshShellBadges();
+      render();
     };
 
     window.openDrawer = (code) => {
-      const r = requests.find(x => x.code === code);
+      const data = HRMStore.get();
+      const r = data.requests.find(x => x.code === code);
       if (!r) return;
       document.getElementById('drawerTitle').textContent = `Chi tiết đơn ${r.code}`;
       document.getElementById('drawerDetails').innerHTML = `
@@ -385,7 +414,7 @@
       document.getElementById('drawerTimeline').innerHTML = `
         <div class="tl-item"><strong>1. Khởi tạo đơn (ESS · ${r.emp})</strong><small>${r.created}</small></div>
         <div class="tl-item"><strong>2. Quản lý trực tiếp phê duyệt (MSS)</strong><small>${r.status === 'pending' ? 'Đang chờ xử lý' : r.status === 'approved' ? 'Đã phê duyệt' : 'Đã từ chối'}</small></div>
-        <div class="tl-item"><strong>3. Đồng bộ Bảng công (M03-01) → Tiền lương (M04-02)</strong><small>${r.status === 'approved' ? 'Đã ghi nhận vào bảng công tháng 12' : 'Chờ hoàn tất duyệt'}</small></div>`;
+        <div class="tl-item"><strong>3. Đồng bộ Bảng công (M03-01) → Tiền lương (M04-02)</strong><small>${r.status === 'approved' ? 'Đã ghi nhận vào bảng công &amp; lương' : 'Chờ hoàn tất duyệt'}</small></div>`;
       const df = document.getElementById('drawerFooter');
       df.innerHTML = (currentRole === 'MGR' && r.status === 'pending')
         ? `<button class="btn btn-primary" style="flex:1" onclick="setStatus('${r.code}','approved');closeDrawer();">Duyệt đơn</button>
@@ -399,13 +428,20 @@
     document.getElementById('closeModalBtn').onclick = () => document.getElementById('createModal').classList.remove('open');
     document.getElementById('saveReqBtn').onclick = () => {
       const type = document.getElementById('newType').value;
-      const time = document.getElementById('newTime').value.trim() || '18/12/2026 (1.0 ngày)';
+      const otHours = type === 'Làm thêm giờ (OT)' ? Number(document.getElementById('newOtHours').value || 2) : 0;
+      const time = type === 'Làm thêm giờ (OT)'
+        ? `18/12/2026 (${otHours} giờ)`
+        : (document.getElementById('newTime').value.trim() || '18/12/2026 (1.0 ngày)');
       const reason = document.getElementById('newReason').value.trim() || 'Đăng ký trên cổng ESS';
-      const newCode = `DON-2612-${String(requests.length + 1).padStart(2, '0')}`;
-      requests.unshift({ code: newCode, emp: 'Nguyễn Minh Anh', empId: 'NV0102', dept: 'Kỹ thuật', team: true, self: true, type, time, reason, status: 'pending', created: '16/12/2026 13:56' });
+      let newCode = '';
+      HRMStore.update(data => {
+        newCode = `DON-2612-${String(data.requests.length + 1).padStart(2, '0')}`;
+        data.requests.unshift({ code: newCode, emp: 'Nguyễn Minh Anh', empId: 'NV0102', dept: 'Kỹ thuật', team: true, self: true, type, time, otHours, reason, status: 'pending', created: '17/12/2026 15:15' });
+      });
       document.getElementById('newReason').value = '';
       document.getElementById('createModal').classList.remove('open');
       HRMApp.showToast(`Đã tạo đơn ${newCode} thành công!`);
+      HRMApp.refreshShellBadges();
       render();
     };
 

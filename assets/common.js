@@ -29,32 +29,6 @@ window.HRMApp = (function () {
     }
   ];
 
-  const NOTIFS_BY_ROLE = {
-    MGR: [
-      { title: '2 đơn từ chờ duyệt (M03-03)', sub: 'Nguyễn Minh Anh (Phép) · Trần Quốc Bảo (OT)', href: 'attendance.html' },
-      { title: 'Lịch phỏng vấn lúc 15:30 (M01-04)', sub: 'Ứng viên Frontend · Đặng Thảo Vy', href: 'recruitment.html' },
-      { title: 'Kỳ chấm KPI Q4 sắp đóng (M07-02)', sub: 'Còn 2 nhân sự Team chưa chấm điểm', href: 'performance.html' }
-    ],
-    EMP: [
-      { title: 'Phiếu lương T11 đã phát hành (M04-03)', sub: 'Xem chi tiết thu nhập & khấu trừ', href: 'payroll.html' },
-      { title: 'Đơn nghỉ phép 16/12 đang chờ duyệt', sub: 'Đã gửi tới Quản lý Phòng Kỹ thuật', href: 'attendance.html' },
-      { title: 'Khóa học React nâng cao (M09)', sub: 'Tiến độ 65% · Hạn hoàn thành 25/12', href: 'training.html' }
-    ],
-    HR: [
-      { title: '3 đơn từ tồn cần đối soát (M03-03)', sub: 'Kiểm tra trước khi khóa bảng công M03-01', href: 'attendance.html' },
-      { title: '1 hồ sơ BHXH chờ nộp IVAN (M05-02)', sub: 'Báo tăng tháng 12 · Đỗ Minh Khang', href: 'insurance.html' },
-      { title: '2 ứng viên vòng Offer (M01-03)', sub: 'Sẵn sàng chuyển sang Hồ sơ M02', href: 'recruitment.html' }
-    ],
-    DIR: [
-      { title: 'Đề xuất bổ sung định biên Q1/2027 (M01-01)', sub: 'Khối Kỹ thuật đề xuất +2 Senior Backend', href: 'recruitment.html' },
-      { title: 'Bảng lương tạm tính T12 chờ duyệt chi', sub: 'Tổng quỹ 18,4 tỷ · Khớp ngân sách', href: 'payroll.html' }
-    ],
-    ADM: [
-      { title: '1 tài khoản mới chờ kích hoạt (M10-02)', sub: 'Đỗ Minh Khang · Phòng Kỹ thuật', href: 'employees.html' },
-      { title: 'Kiểm tra chính sách 2FA & RBAC (M10-01)', sub: '5 Nhóm người dùng đang hoạt động', href: 'settings.html' }
-    ]
-  };
-
   function getRole() {
     const saved = localStorage.getItem(STORAGE_KEY);
     return VALID_ROLES.includes(saved) ? saved : 'MGR';
@@ -78,6 +52,61 @@ window.HRMApp = (function () {
     el.classList.add('show');
     clearTimeout(el._timer);
     el._timer = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  function computeNotifs(role) {
+    if (!window.HRMStore) return [];
+    const data = HRMStore.get();
+    const pendingAll = data.requests.filter(r => r.status === 'pending');
+    const pendingTeam = pendingAll.filter(r => r.team);
+    const pendingSelf = pendingAll.filter(r => r.self);
+    const pendingIvan = data.bhRecords.filter(b => b.status === 'Chờ nộp IVAN').length;
+    const pendingReqs = data.requisitions.filter(r => r.status === 'pending').length;
+    const pendingUsers = data.employees.filter(e => e.account === 'Chờ kích hoạt').length;
+    const pendingKpis = data.kpis.filter(k => k.team && k.score === 'Chờ chấm').length;
+
+    if (role === 'MGR') {
+      return [
+        { title: `${pendingTeam.length} đơn từ Team chờ duyệt (M03-03)`, sub: pendingTeam.length ? pendingTeam.map(r => r.emp).join(', ') : 'Đã xử lý hết đơn chờ duyệt', href: 'attendance.html' },
+        { title: 'Chấm điểm phỏng vấn ứng viên (M01-04)', sub: `${data.candidates.filter(c => c.team && c.stage === 'interview').length} ứng viên vòng phỏng vấn`, href: 'recruitment.html' },
+        { title: `${pendingKpis} chỉ tiêu KPI Team chờ chấm (M07)`, sub: 'Cập nhật đánh giá kỳ Q4/2026', href: 'performance.html' }
+      ];
+    }
+    if (role === 'EMP') {
+      return [
+        { title: `Phiếu lương T12 (${data.salaryReleased ? 'Đã phát hành' : 'Tạm tính'})`, sub: 'Xem thu nhập & giờ OT đã đồng bộ', href: 'payroll.html' },
+        { title: `${pendingSelf.length} đơn cá nhân đang chờ duyệt`, sub: 'Theo dõi trạng thái tại M03-03', href: 'attendance.html' },
+        { title: 'Tiến độ đào tạo nội bộ (M09)', sub: `${data.courses.filter(c => c.progress < 100).length} khóa đang học`, href: 'training.html' }
+      ];
+    }
+    if (role === 'HR') {
+      return [
+        { title: `${pendingAll.length} đơn từ tồn toàn Cty (M03-03)`, sub: `Trạng thái công: ${data.timesheetLocked ? 'Đã chốt' : 'Đang mở'}`, href: 'attendance.html' },
+        { title: `${pendingIvan} hồ sơ BHXH chờ nộp IVAN (M05-02)`, sub: 'Cập nhật kê khai bảo hiểm điện tử', href: 'insurance.html' },
+        { title: `${data.candidates.filter(c => c.stage === 'offer').length} ứng viên chờ Offer / Onboard`, sub: 'Chuyển sang Core HR (M02) khi trúng tuyển', href: 'recruitment.html' }
+      ];
+    }
+    if (role === 'DIR') {
+      return [
+        { title: `${pendingReqs} đề xuất định biên chờ duyệt (M01-01)`, sub: 'Kiểm tra & phê duyệt bổ sung nhân sự', href: 'recruitment.html' },
+        { title: `Bảng lương T12 (${data.dirApproved ? 'Đã duyệt chi' : 'Chờ duyệt chi'})`, sub: 'Theo dõi tổng quỹ lương doanh nghiệp', href: 'payroll.html' }
+      ];
+    }
+    return [
+      { title: `${pendingUsers} tài khoản mới chờ kích hoạt (M10-02)`, sub: 'Kích hoạt tài khoản trong Core HR M02', href: 'employees.html' },
+      { title: `${data.workflows.filter(w => w.enabled).length} quy trình duyệt đang bật (M10-03)`, sub: 'Quản trị 5 Nhóm người dùng RBAC', href: 'settings.html' }
+    ];
+  }
+
+  function updateSidebarPendingBadge(role) {
+    const badge = document.getElementById('sidePending');
+    if (!badge || !window.HRMStore) return;
+    const reqs = HRMStore.get().requests;
+    const scoped = role === 'EMP' ? reqs.filter(r => r.self)
+      : role === 'MGR' ? reqs.filter(r => r.team)
+      : role === 'ADM' ? []
+      : reqs;
+    badge.textContent = scoped.filter(r => r.status === 'pending').length;
   }
 
   function renderSidebar(activeKey, activeRole) {
@@ -109,13 +138,33 @@ window.HRMApp = (function () {
       ${sectionsHtml}
       <div class="sidebar-foot">
         <a class="ref-pill" href="sitemap.html">← Xem lại Sitemap &amp; RBAC</a>
-        <a class="ref-pill" href="login.html" style="background:rgba(242,92,5,0.2);color:#FDBA74;">M00-01 · Đăng nhập / Đổi TK</a>
+        <button class="ref-pill" id="resetDemoBtn" type="button" style="border:none;cursor:pointer;">↻ Khôi phục dữ liệu mẫu</button>
       </div>
     `;
+
+    let overlay = document.getElementById('sidebarOverlay');
+    if (!overlay) {
+      overlay = document.createElement('div');
+      overlay.id = 'sidebarOverlay';
+      overlay.className = 'sidebar-overlay';
+      document.body.appendChild(overlay);
+      overlay.addEventListener('click', () => {
+        sidebar.classList.remove('mobile-open');
+        overlay.classList.remove('open');
+      });
+    }
+
+    document.getElementById('resetDemoBtn').onclick = () => {
+      if (window.HRMStore) {
+        HRMStore.reset();
+        showToast('Đã khôi phục toàn bộ dữ liệu mẫu ban đầu!');
+        setTimeout(() => location.reload(), 350);
+      }
+    };
   }
 
   function renderNotifList(role) {
-    const list = NOTIFS_BY_ROLE[role] || [];
+    const list = computeNotifs(role);
     const cnt = document.getElementById('notifCount');
     const body = document.getElementById('notifList');
     if (cnt) cnt.textContent = list.length;
@@ -126,6 +175,7 @@ window.HRMApp = (function () {
           <small>${n.sub}</small>
         </a>`).join('');
     }
+    updateSidebarPendingBadge(role);
   }
 
   function renderTopbar(breadcrumb, activeRole, onRoleChange) {
@@ -134,6 +184,7 @@ window.HRMApp = (function () {
 
     topbar.innerHTML = `
       <div class="crumb">
+        <button class="menu-toggle" id="menuToggleBtn" type="button">☰ Menu</button>
         <code>1HRM</code> / ${breadcrumb}
       </div>
       <div class="topbar-right">
@@ -163,10 +214,17 @@ window.HRMApp = (function () {
 
     renderNotifList(activeRole);
 
+    const menuBtn = document.getElementById('menuToggleBtn');
+    menuBtn.onclick = () => {
+      document.getElementById('appSidebar')?.classList.toggle('mobile-open');
+      document.getElementById('sidebarOverlay')?.classList.toggle('open');
+    };
+
     const notifBtn = document.getElementById('notifBtn');
     const notifPanel = document.getElementById('notifPanel');
     notifBtn.addEventListener('click', (e) => {
       e.stopPropagation();
+      renderNotifList(getRole());
       notifPanel.classList.toggle('open');
     });
     document.addEventListener('click', (e) => {
@@ -207,6 +265,10 @@ window.HRMApp = (function () {
     };
   }
 
+  function refreshShellBadges() {
+    renderNotifList(getRole());
+  }
+
   function initShell({ activeKey, breadcrumb, onRoleChange }) {
     const role = getRole();
     renderSidebar(activeKey, role);
@@ -214,5 +276,5 @@ window.HRMApp = (function () {
     onRoleChange(role);
   }
 
-  return { initShell, getRole, setRole, showToast, renderGuard };
+  return { initShell, getRole, setRole, showToast, renderGuard, refreshShellBadges };
 })();

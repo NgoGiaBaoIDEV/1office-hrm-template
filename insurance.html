@@ -28,18 +28,14 @@
     </main>
   </div>
 
+  <script src="assets/store.js"></script>
   <script src="assets/common.js"></script>
   <script>
-    const bhRecords = [
-      { id: 'BH-01', emp: 'Nguyễn Minh Anh', empId: 'NV0102', self: true, bhxhNo: '7915024811', baseSalary: '15.000.000 đ', empRate: '10.5% (1.575.000 đ)', status: 'Đang tham gia' },
-      { id: 'BH-02', emp: 'Trần Quốc Bảo', empId: 'NV0118', self: false, bhxhNo: '7914088210', baseSalary: '20.000.000 đ', empRate: '10.5% (2.100.000 đ)', status: 'Đang tham gia' },
-      { id: 'BH-03', emp: 'Đỗ Minh Khang', empId: 'NV0399', self: false, bhxhNo: 'Chờ cấp số', baseSalary: '10.000.000 đ', empRate: 'Báo tăng T12', status: 'Chờ nộp IVAN' }
-    ];
-
     let currentRole = HRMApp.getRole();
 
     function render(role) {
       currentRole = role;
+      const data = HRMStore.get();
       const ws = document.getElementById('workspaceCard');
       const kpi = document.getElementById('kpiGrid');
       const actions = document.getElementById('headerActions');
@@ -52,16 +48,16 @@
         return;
       }
 
-      const scoped = role === 'EMP' ? bhRecords.filter(r => r.self) : bhRecords;
+      const scoped = role === 'EMP' ? data.bhRecords.filter(r => r.self) : data.bhRecords;
       const pendingCount = scoped.filter(x => x.status === 'Chờ nộp IVAN').length;
       document.getElementById('scopeChip').textContent = role === 'HR' ? 'ALL · CRUD & Nộp IVAN' : role === 'EMP' ? 'SELF · Xem quá trình BH' : 'ALL · Báo cáo chi phí BH';
-      document.getElementById('roleSub').textContent = 'Quản lý sổ BHXH, BHYT, BHTN và lập hồ sơ kê khai điện tử (báo tăng/giảm/điều chỉnh) liên thông bảng lương M04.';
+      document.getElementById('roleSub').textContent = 'Quản lý sổ BHXH, BHYT, BHTN và lập hồ sơ kê khai điện tử liên thông từ Tuyển dụng (M01) sang Bảng lương (M04).';
       actions.innerHTML = role === 'HR'
-        ? `<button class="btn btn-primary" onclick="submitIvan()">${pendingCount ? 'Nộp hồ sơ IVAN điện tử' : 'Đã nộp toàn bộ hồ sơ T12 ✓'}</button>`
+        ? `<button class="btn btn-primary" onclick="submitIvan()">${pendingCount ? `Nộp ${pendingCount} hồ sơ IVAN điện tử` : 'Đã nộp toàn bộ hồ sơ T12 ✓'}</button>`
         : '';
 
       kpi.innerHTML = [
-        { label: 'Hồ sơ tham gia BHXH', val: role === 'EMP' ? '1 hồ sơ' : '812', sub: 'Liên thông với Core HR M02' },
+        { label: 'Hồ sơ tham gia BHXH', val: scoped.length, sub: 'Tự tăng khi tuyển mới từ M01' },
         { label: 'Mức đóng NLĐ (10.5%)', val: role === 'EMP' ? '1.575.000 đ' : '1,42 tỷ', sub: 'Khấu trừ tự động tại M04' },
         { label: 'Hồ sơ chờ nộp IVAN', val: pendingCount, sub: 'Đợt kê khai tháng 12/2026' },
         { label: 'Trạng thái liên thông', val: pendingCount === 0 ? 'Hoàn tất' : 'Đang chờ nộp', sub: 'Cổng BHXH Việt Nam (IVAN)' }
@@ -89,15 +85,18 @@
 
     window.submitIvan = () => {
       let updated = 0;
-      bhRecords.forEach(r => {
-        if (r.status === 'Chờ nộp IVAN') {
-          r.status = 'Đã nộp IVAN';
-          r.bhxhNo = '7926001189';
-          r.empRate = '10.5% (1.050.000 đ)';
-          updated++;
-        }
+      HRMStore.update(d => {
+        d.bhRecords.forEach((r, idx) => {
+          if (r.status === 'Chờ nộp IVAN') {
+            r.status = 'Đã nộp IVAN';
+            r.bhxhNo = `792600118${idx}`;
+            r.empRate = '10.5% (Đã báo tăng)';
+            updated++;
+          }
+        });
       });
       HRMApp.showToast(updated ? `Đã ký số & nộp thành công ${updated} hồ sơ lên cổng IVAN!` : 'Tất cả hồ sơ kỳ này đã được nộp.');
+      HRMApp.refreshShellBadges();
       render(currentRole);
     };
 

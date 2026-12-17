@@ -35,27 +35,15 @@
     </main>
   </div>
 
+  <script src="assets/store.js"></script>
   <script src="assets/common.js"></script>
   <script>
     const groups = [
-      { code: 'ADM', name: 'System Admin (Quản trị tối cao)', users: 2, scope: 'ALL · Hệ thống', perms: 'Sơ đồ tổ chức, Tạo User, Nhóm RBAC, 2FA/SSO, Workflow (Ẩn lương)' },
-      { code: 'HR', name: 'Nhóm Nhân sự & C&B (HR)', users: 14, scope: 'ALL · Toàn bộ 1HRM', perms: 'Full CRUDX trên M01–M09, Cấu hình quy trình duyệt HR' },
-      { code: 'MGR', name: 'Nhóm Quản lý trực tiếp (MSS)', users: 58, scope: 'TEAM · Phòng ban trực thuộc', perms: 'Đề xuất tuyển (M01), Xem HS Team (M02), Duyệt đơn (M03), Chấm KPI/OKR' },
-      { code: 'EMP', name: 'Nhóm Nhân viên (ESS)', users: 742, scope: 'SELF · Cá nhân', perms: 'Tạo đơn (M03), Xem phiếu lương (M04), Xem HĐ/BH, Tự ĐG & Học (M09)' },
-      { code: 'DIR', name: 'Nhóm Ban Lãnh đạo (Director)', users: 7, scope: 'ALL · Điều hành & Duyệt', perms: 'Dashboard BI, Duyệt định biên (M01), Duyệt chi lương (M04), OKR Cty' }
-    ];
-
-    const workflows = [
-      { code: 'WF-01', name: 'Phê duyệt Đơn nghỉ phép & OT (M03-03)', flow: 'Nhân viên (EMP) → Quản lý trực tiếp (MGR) → Đồng bộ HR (M03-01)', enabled: true },
-      { code: 'WF-02', name: 'Phê duyệt Định biên tuyển dụng (M01-01)', flow: 'Quản lý (MGR) → Nhân sự (HR) → Ban Lãnh đạo (DIR)', enabled: true },
-      { code: 'WF-03', name: 'Chốt & Chi trả Bảng lương tháng (M04-02)', flow: 'HR/C&B tính lương → Ban Lãnh đạo (DIR) duyệt chi → Phát hành phiếu lương', enabled: true },
-      { code: 'WF-04', name: 'Ký số Hợp đồng lao động (M02-02)', flow: 'HR soạn thảo → Ban Lãnh đạo ký số → Nhân viên xác nhận', enabled: false }
-    ];
-
-    const secSettings = [
-      { key: '2FA', title: 'Xác thực 2 lớp (2FA / OTP) bắt buộc', desc: 'Áp dụng cho nhóm HR, Lãnh đạo và Admin khi đăng nhập ngoài mạng VP', enabled: true },
-      { key: 'SSO', title: 'Đăng nhập một lần (SSO Google Workspace / Azure)', desc: 'Cho phép nhân viên đăng nhập 1HRM bằng email doanh nghiệp', enabled: true },
-      { key: 'AUDIT', title: 'Ghi nhật ký truy cập & thay đổi phân quyền', desc: 'Lưu vết toàn bộ thao tác chỉnh sửa bảng lương & Nhóm người dùng', enabled: true }
+      { code: 'ADM', name: 'System Admin (Quản trị tối cao)', scope: 'ALL · Hệ thống', perms: 'Sơ đồ tổ chức, Tạo User, Nhóm RBAC, 2FA/SSO, Workflow (Ẩn lương)' },
+      { code: 'HR', name: 'Nhóm Nhân sự & C&B (HR)', scope: 'ALL · Toàn bộ 1HRM', perms: 'Full CRUDX trên M01–M09, Cấu hình quy trình duyệt HR' },
+      { code: 'MGR', name: 'Nhóm Quản lý trực tiếp (MSS)', scope: 'TEAM · Phòng ban trực thuộc', perms: 'Đề xuất tuyển (M01), Xem HS Team (M02), Duyệt đơn (M03), Chấm KPI/OKR' },
+      { code: 'EMP', name: 'Nhóm Nhân viên (ESS)', scope: 'SELF · Cá nhân', perms: 'Tạo đơn (M03), Xem phiếu lương (M04), Xem HĐ/BH, Tự ĐG & Học (M09)' },
+      { code: 'DIR', name: 'Nhóm Ban Lãnh đạo (Director)', scope: 'ALL · Điều hành & Duyệt', perms: 'Dashboard BI, Duyệt định biên (M01), Duyệt chi lương (M04), OKR Cty' }
     ];
 
     let subView = 'groups';
@@ -72,6 +60,7 @@
 
     function render(role) {
       currentRole = role;
+      const data = HRMStore.get();
       const ws = document.getElementById('workspaceCard');
       const kpi = document.getElementById('kpiGrid');
       const actions = document.getElementById('headerActions');
@@ -93,15 +82,13 @@
       document.getElementById('scrChip').textContent = titles[subView][1];
       document.getElementById('scopeChip').textContent = role === 'ADM' ? 'ALL · Full Admin RBAC' : 'HRM · Cấu hình quy trình HR';
       document.getElementById('roleSub').textContent = 'Cài đặt hệ thống → Hệ thống → Nhóm người dùng: thiết lập 3 lớp phân quyền của 1Office (Sơ đồ tổ chức, Nhóm User, Workflow).';
-      actions.innerHTML = role === 'ADM'
-        ? `<button class="btn btn-primary" onclick="HRMApp.showToast('Đã lưu toàn bộ cấu hình hệ thống M10')">Lưu cấu hình M10</button>`
-        : `<button class="btn btn-primary" onclick="HRMApp.showToast('Đã cập nhật quy trình nghiệp vụ HR (M10-03)')">Lưu Workflow HR</button>`;
+      actions.innerHTML = `<button class="btn" onclick="HRMStore.reset();HRMApp.showToast('Đã khôi phục dữ liệu mẫu!');setTimeout(()=>location.reload(),300);">Khôi phục dữ liệu mẫu</button>`;
 
       kpi.innerHTML = [
         { label: 'Nhóm người dùng (M10-01)', val: '5 nhóm', sub: 'Khớp 100% Ma trận RBAC' },
-        { label: 'Tài khoản kích hoạt (M10-02)', val: '823', sub: 'Quản lý truy cập tập trung' },
-        { label: 'Workflow đang bật (M10-03)', val: workflows.filter(w => w.enabled).length + ' / ' + workflows.length, sub: 'Đơn từ, Tuyển dụng, Lương' },
-        { label: 'Bảo mật hệ thống', val: '2FA + SSO', sub: 'Bật cho toàn doanh nghiệp' }
+        { label: 'Hồ sơ hệ thống (M02)', val: data.employees.length, sub: `${data.employees.filter(e => e.account === 'Đã kích hoạt').length} tài khoản đã kích hoạt` },
+        { label: 'Workflow đang bật (M10-03)', val: `${data.workflows.filter(w => w.enabled).length} / ${data.workflows.length}`, sub: 'Đơn từ, Tuyển dụng, Lương' },
+        { label: 'Bảo mật bật (M10-02)', val: `${data.secSettings.filter(s => s.enabled).length} / ${data.secSettings.length}`, sub: '2FA, SSO & Audit Log' }
       ].map(k => `<div class="kpi-card"><div class="kpi-label">${k.label}</div><div class="kpi-val">${k.val}</div><div class="kpi-sub">${k.sub}</div></div>`).join('');
 
       if (subView === 'accounts') {
@@ -115,7 +102,7 @@
             <table>
               <thead><tr><th>Mã</th><th>Chính sách bảo mật</th><th>Mô tả áp dụng</th><th>Trạng thái</th></tr></thead>
               <tbody>
-                ${secSettings.map((s, i) => `
+                ${data.secSettings.map((s, i) => `
                   <tr>
                     <td><span class="req-id">${s.key}</span></td>
                     <td><strong>${s.title}</strong></td>
@@ -135,7 +122,7 @@
             <table>
               <thead><tr><th>Mã</th><th>Tên quy trình</th><th>Luồng duyệt tự động</th><th>Trạng thái</th></tr></thead>
               <tbody>
-                ${workflows.map((w, i) => `
+                ${data.workflows.map((w, i) => `
                   <tr>
                     <td><span class="req-id">${w.code}</span></td>
                     <td><strong>${w.name}</strong></td>
@@ -148,6 +135,7 @@
         return;
       }
 
+      const countsByRole = { ADM: 2, HR: 14, MGR: 58, EMP: 742, DIR: 7 };
       ws.innerHTML = `
         <div class="card-head"><h2>Danh sách Nhóm người dùng &amp; Quyền hạn 1HRM (M10-01)</h2><a class="btn" href="sitemap.html">Đối chiếu Ma trận Sitemap →</a></div>
         <div class="table-wrap">
@@ -158,7 +146,7 @@
                 <tr>
                   <td><span class="badge b-adm">${g.code}</span></td>
                   <td><strong>${g.name}</strong></td>
-                  <td>${g.users}</td>
+                  <td>${countsByRole[g.code]}</td>
                   <td><strong>${g.scope}</strong></td>
                   <td>${g.perms}</td>
                   <td><span class="badge b-approved">Đang áp dụng</span></td>
@@ -168,8 +156,19 @@
         </div>`;
     }
 
-    window.toggleWf = (i) => { workflows[i].enabled = !workflows[i].enabled; HRMApp.showToast(`Đã cập nhật trạng thái ${workflows[i].code}`); render(currentRole); };
-    window.toggleSec = (i) => { secSettings[i].enabled = !secSettings[i].enabled; HRMApp.showToast(`Đã cập nhật chính sách ${secSettings[i].key}`); render(currentRole); };
+    window.toggleWf = (i) => {
+      let code = '';
+      HRMStore.update(d => { d.workflows[i].enabled = !d.workflows[i].enabled; code = d.workflows[i].code; });
+      HRMApp.showToast(`Đã lưu trạng thái ${code}`);
+      HRMApp.refreshShellBadges();
+      render(currentRole);
+    };
+    window.toggleSec = (i) => {
+      let key = '';
+      HRMStore.update(d => { d.secSettings[i].enabled = !d.secSettings[i].enabled; key = d.secSettings[i].key; });
+      HRMApp.showToast(`Đã lưu chính sách ${key}`);
+      render(currentRole);
+    };
 
     HRMApp.initShell({
       activeKey: 'settings',

@@ -34,15 +34,9 @@
     </main>
   </div>
 
+  <script src="assets/store.js"></script>
   <script src="assets/common.js"></script>
   <script>
-    const payrollRows = [
-      { id: 'NV0102', name: 'Nguyễn Minh Anh', dept: 'Kỹ thuật', workDays: '21.5 / 22', otHours: '2.0h', gross: 22500000, deduct: 4470000, net: 18030000 },
-      { id: 'NV0118', name: 'Trần Quốc Bảo', dept: 'Kỹ thuật', workDays: '22.0 / 22', otHours: '5.5h', gross: 34000000, deduct: 6250000, net: 27750000 },
-      { id: 'NV0145', name: 'Lê Thu Hương', dept: 'Kỹ thuật', workDays: '21.0 / 22', otHours: '0h', gross: 18500000, deduct: 2950000, net: 15550000 },
-      { id: 'NV0204', name: 'Phạm Hoàng Nam', dept: 'Kinh doanh', workDays: '22.0 / 22', otHours: '0h', gross: 29000000, deduct: 5100000, net: 23900000 }
-    ];
-
     const formulas = [
       { code: 'LUONG_CO_BAN', name: 'Lương theo ngày công', expr: '(Lương_HĐ / Công_chuẩn) * Công_thực_tế (M03-01)', group: 'Thu nhập' },
       { code: 'LUONG_OT', name: 'Tiền làm thêm giờ (OT)', expr: '(Lương_giờ * Hệ_số_OT) * Số_giờ_OT_đã_duyệt (M03-03)', group: 'Thu nhập' },
@@ -50,10 +44,20 @@
       { code: 'THUE_TNCN', name: 'Thuế TNCN lũy tiến', expr: 'Biểu thuế 7 bậc sau giảm trừ gia cảnh (11tr + 4.4tr/người)', group: 'Thuế' }
     ];
 
-    let salaryReleased = false;
-    let dirApproved = false;
     let subView = 'sheets';
+    const OT_RATE = 300000;
     const fmt = (n) => n.toLocaleString('vi-VN') + ' đ';
+
+    function calcRow(data, r) {
+      const ts = data.timesheets.find(t => t.id === r.id) || { actual: 22, std: 22, baseOt: 0 };
+      const extraOt = HRMStore.getApprovedOtForEmp(data, r.id);
+      const totalOt = ts.baseOt + extraOt;
+      const otPay = r.baseOtPay + Math.round(extraOt * OT_RATE);
+      const gross = r.baseSalary + r.allowance + r.kpiBonus + otPay;
+      const deduct = r.bhxh + r.tax;
+      const net = gross - deduct;
+      return { workDays: `${ts.actual} / ${ts.std}`, totalOt, extraOt, otPay, gross, deduct, net };
+    }
 
     function setSubView(v) {
       subView = v;
@@ -63,6 +67,7 @@
     window.setSubView = setSubView;
 
     function render(role) {
+      const data = HRMStore.get();
       const ws = document.getElementById('workspaceCard');
       const kpi = document.getElementById('kpiGrid');
       const actions = document.getElementById('headerActions');
@@ -87,32 +92,34 @@
       }
 
       if (role === 'EMP') {
+        const me = data.payrollRows[0];
+        const c = calcRow(data, me);
         document.getElementById('pageTitle').textContent = 'Phiếu lương cá nhân (Digital Payslip)';
         document.getElementById('scrChip').textContent = 'M04-03';
         document.getElementById('scopeChip').textContent = 'SELF · Nguyễn Minh Anh (Read Only)';
-        document.getElementById('roleSub').textContent = 'Minh bạch chi tiết thu nhập, ngày công thực tế (M03-01), BHXH (M05) và thuế TNCN.';
+        document.getElementById('roleSub').textContent = 'Tự động cộng thêm giờ OT đã được duyệt từ M03-03 và công thực tế từ M03-01.';
         actions.innerHTML = `<button class="btn btn-primary" onclick="HRMApp.showToast('Đã tải xuống Phiếu lương PDF có bảo mật mật khẩu')">Tải phiếu lương PDF</button>`;
 
         kpi.innerHTML = [
-          { label: 'Tổng thu nhập (Gross)', val: '22.500.000 đ', sub: 'Lương cứng, phụ cấp, KPI, OT' },
-          { label: 'Tổng khấu trừ (BH + Thuế)', val: '4.470.000 đ', sub: 'BHXH, BHYT, BHTN & Thuế TNCN' },
-          { label: 'Thực lĩnh (Net)', val: '18.030.000 đ', sub: 'Chuyển khoản kỳ lương T12' },
-          { label: 'Công tính lương (M03)', val: '21.5 / 22', sub: 'Gồm 2.0h OT đã duyệt' }
+          { label: 'Tổng thu nhập (Gross)', val: fmt(c.gross), sub: 'Gồm lương cứng, phụ cấp, KPI, OT' },
+          { label: 'Tổng khấu trừ (BH + Thuế)', val: fmt(c.deduct), sub: 'BHXH, BHYT, BHTN & Thuế TNCN' },
+          { label: 'Thực lĩnh (Net)', val: fmt(c.net), sub: data.salaryReleased ? 'Đã phát hành chính thức' : 'Đang tạm tính' },
+          { label: 'Công &amp; OT (từ M03)', val: `${c.workDays} · ${c.totalOt}h`, sub: `Cộng thêm ${c.extraOt}h OT đã duyệt` }
         ].map(k => `<div class="kpi-card"><div class="kpi-label">${k.label}</div><div class="kpi-val" style="font-size:20px;">${k.val}</div><div class="kpi-sub">${k.sub}</div></div>`).join('');
 
         ws.innerHTML = `
-          <div class="card-head"><h2>Chi tiết Phiếu lương tháng 12/2026 — NV0102 · Nguyễn Minh Anh</h2><span class="badge b-approved">Đã đối soát M03 → M04</span></div>
+          <div class="card-head"><h2>Chi tiết Phiếu lương tháng 12/2026 — NV0102 · Nguyễn Minh Anh</h2><span class="badge ${data.salaryReleased?'b-approved':'b-pending'}">${data.salaryReleased?'Đã phát hành':'Đồng bộ live M03 → M04'}</span></div>
           <div class="table-wrap">
             <table>
               <thead><tr><th>Khoản mục thu nhập / khấu trừ</th><th>Diễn giải nguồn dữ liệu</th><th>Số tiền (VNĐ)</th></tr></thead>
               <tbody>
-                <tr><td><strong>Lương cơ bản</strong></td><td>Theo Hợp đồng M02-02 (21.5 / 22 công)</td><td><strong>15.000.000 đ</strong></td></tr>
-                <tr><td><strong>Phụ cấp (Ăn trưa, đi lại)</strong></td><td>Chính sách C&amp;B M04-01</td><td>2.500.000 đ</td></tr>
-                <tr><td><strong>Thưởng KPI Quý 4</strong></td><td>Đồng bộ từ M07 Hiệu suất KPI</td><td>3.200.000 đ</td></tr>
-                <tr><td><strong>Làm thêm giờ (OT)</strong></td><td>2.0 giờ OT từ M03-03 đã duyệt</td><td>1.800.000 đ</td></tr>
-                <tr><td><strong>BHXH + BHYT + BHTN (10.5%)</strong></td><td>Đồng bộ hồ sơ bảo hiểm M05-01</td><td style="color:#991B1B;">-2.205.000 đ</td></tr>
-                <tr><td><strong>Thuế TNCN (đã giảm trừ)</strong></td><td>Tự động tính theo bậc thuế</td><td style="color:#991B1B;">-2.265.000 đ</td></tr>
-                <tr style="background:#FFF7ED;"><td><strong>THỰC LĨNH (NET)</strong></td><td><strong>Chuyển khoản trực tiếp qua phần mềm</strong></td><td><strong style="color:#C2410C;font-size:15px;">18.030.000 đ</strong></td></tr>
+                <tr><td><strong>Lương cơ bản</strong></td><td>Theo Hợp đồng M02-02 (${c.workDays} công)</td><td><strong>${fmt(me.baseSalary)}</strong></td></tr>
+                <tr><td><strong>Phụ cấp (Ăn trưa, đi lại)</strong></td><td>Chính sách C&amp;B M04-01</td><td>${fmt(me.allowance)}</td></tr>
+                <tr><td><strong>Thưởng KPI Quý 4</strong></td><td>Đồng bộ từ M07 Hiệu suất KPI</td><td>${fmt(me.kpiBonus)}</td></tr>
+                <tr><td><strong>Làm thêm giờ (OT)</strong></td><td>${c.totalOt}h OT (gồm +${c.extraOt}h mới duyệt từ M03-03)</td><td>${fmt(c.otPay)}</td></tr>
+                <tr><td><strong>BHXH + BHYT + BHTN (10.5%)</strong></td><td>Đồng bộ hồ sơ bảo hiểm M05-01</td><td style="color:#991B1B;">-${fmt(me.bhxh)}</td></tr>
+                <tr><td><strong>Thuế TNCN (đã giảm trừ)</strong></td><td>Tự động tính theo bậc thuế</td><td style="color:#991B1B;">-${fmt(me.tax)}</td></tr>
+                <tr style="background:#FFF7ED;"><td><strong>THỰC LĨNH (NET)</strong></td><td><strong>Chuyển khoản trực tiếp qua phần mềm</strong></td><td><strong style="color:#C2410C;font-size:15px;">${fmt(c.net)}</strong></td></tr>
               </tbody>
             </table>
           </div>`;
@@ -123,20 +130,25 @@
       document.getElementById('scrChip').textContent = subView === 'formulas' ? 'M04-01' : 'M04-02';
       document.getElementById('scopeChip').textContent = role === 'HR' ? 'ALL · HR/C&B (Tính & Chi lương)' : 'ALL · Ban Lãnh đạo (Xem quỹ & Duyệt chi)';
       document.getElementById('roleSub').textContent = role === 'HR'
-        ? 'Tự động tổng hợp công (M03-01), đơn OT (M03-03), BHXH (M05), cấu hình công thức lương (M04-01) và chi trả ngân hàng.'
+        ? 'Tự động tổng hợp công (M03-01), đơn OT đã duyệt (M03-03), BHXH (M05), công thức lương (M04-01) và chi trả ngân hàng.'
         : 'Kiểm soát tổng quỹ lương doanh nghiệp, so sánh ngân sách và phê duyệt lệnh chi lương.';
 
       actions.innerHTML = role === 'HR'
-        ? `<button class="btn" onclick="HRMApp.showToast('Đã đồng bộ lại dữ liệu công & OT mới nhất từ M03')">Đồng bộ lại M03</button>
-           <button class="btn btn-primary" onclick="releasePayroll()">${salaryReleased ? 'Đã phát hành phiếu lương ✓' : 'Chốt &amp; Phát hành phiếu lương'}</button>`
-        : `<button class="btn btn-primary" onclick="approveDir()">${dirApproved ? 'Đã duyệt chi quỹ lương ✓' : 'Duyệt chi bảng lương'}</button>`;
+        ? `<button class="btn" onclick="HRMApp.showToast('Đã đồng bộ lại dữ liệu công &amp; OT từ M03!');render('HR');">Đồng bộ lại M03</button>
+           <button class="btn btn-primary" onclick="releasePayroll()">${data.salaryReleased ? 'Đã phát hành phiếu lương ✓' : 'Chốt &amp; Phát hành phiếu lương'}</button>`
+        : `<button class="btn btn-primary" onclick="approveDir()">${data.dirApproved ? 'Đã duyệt chi quỹ lương ✓' : 'Duyệt chi bảng lương'}</button>`;
+
+      const computed = data.payrollRows.map(r => ({ r, c: calcRow(data, r) }));
+      const totalGross = computed.reduce((s, x) => s + x.c.gross, 0);
+      const totalDeduct = computed.reduce((s, x) => s + x.c.deduct, 0);
+      const totalNet = computed.reduce((s, x) => s + x.c.net, 0);
 
       kpi.innerHTML = [
-        { label: 'Tổng quỹ lương Gross', val: '18,4 tỷ', sub: '823 nhân sự toàn công ty' },
-        { label: 'Tổng khấu trừ BH & Thuế', val: '3,1 tỷ', sub: 'Khớp kê khai IVAN (M05-02)' },
-        { label: 'Thực chi qua ngân hàng', val: '15,3 tỷ', sub: dirApproved ? 'Lãnh đạo đã duyệt chi' : 'Chờ duyệt chi' },
-        { label: 'Trạng thái đồng bộ công', val: '100%', sub: 'Liên thông M03-01 & M03-03' }
-      ].map(k => `<div class="kpi-card"><div class="kpi-label">${k.label}</div><div class="kpi-val">${k.val}</div><div class="kpi-sub">${k.sub}</div></div>`).join('');
+        { label: 'Tổng quỹ lương mẫu (Gross)', val: fmt(totalGross), sub: 'Tự tăng khi duyệt thêm OT ở M03' },
+        { label: 'Tổng khấu trừ BH &amp; Thuế', val: fmt(totalDeduct), sub: 'Khớp kê khai IVAN (M05-02)' },
+        { label: 'Thực chi (Net)', val: fmt(totalNet), sub: data.dirApproved ? 'Lãnh đạo đã duyệt chi' : 'Chờ duyệt chi' },
+        { label: 'Trạng thái công T12', val: data.timesheetLocked ? 'Đã chốt M03' : 'Đang đồng bộ', sub: 'Liên thông M03-01 &amp; M03-03' }
+      ].map(k => `<div class="kpi-card"><div class="kpi-label">${k.label}</div><div class="kpi-val" style="font-size:19px;">${k.val}</div><div class="kpi-sub">${k.sub}</div></div>`).join('');
 
       if (subView === 'formulas') {
         ws.innerHTML = `
@@ -163,27 +175,38 @@
 
       ws.innerHTML = `
         <div class="card-head">
-          <h2>Bảng lương chi tiết theo nhân sự (Mẫu đối soát C&amp;B)</h2>
-          <span class="badge ${salaryReleased ? 'b-approved' : 'b-pending'}">${salaryReleased ? 'Đã phát hành' : 'Đang tạm tính'}</span>
+          <h2>Bảng lương chi tiết theo nhân sự (Tự động cộng OT đã duyệt từ M03-03)</h2>
+          <span class="badge ${data.salaryReleased ? 'b-approved' : 'b-pending'}">${data.salaryReleased ? 'Đã phát hành' : 'Đang tạm tính'}</span>
         </div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Mã NV</th><th>Nhân sự</th><th>Phòng ban</th><th>Công (M03)</th><th>OT</th><th>Tổng Gross</th><th>Khấu trừ</th><th>Thực lĩnh</th></tr></thead>
+            <thead><tr><th>Mã NV</th><th>Nhân sự</th><th>Phòng ban</th><th>Công (M03)</th><th>OT duyệt</th><th>Tổng Gross</th><th>Khấu trừ</th><th>Thực lĩnh</th></tr></thead>
             <tbody>
-              ${payrollRows.map(r => `
+              ${computed.map(({ r, c }) => `
                 <tr>
                   <td><span class="req-id">${r.id}</span></td>
-                  <td><strong>${r.name}</strong></td><td>${r.dept}</td><td>${r.workDays}</td><td>${r.otHours}</td>
-                  <td>${fmt(r.gross)}</td><td style="color:#991B1B;">-${fmt(r.deduct)}</td>
-                  <td><strong style="color:#166534;">${fmt(r.net)}</strong></td>
+                  <td><strong>${r.name}</strong></td><td>${r.dept}</td><td>${c.workDays}</td>
+                  <td><strong>${c.totalOt}h</strong></td>
+                  <td>${fmt(c.gross)}</td><td style="color:#991B1B;">-${fmt(c.deduct)}</td>
+                  <td><strong style="color:#166534;">${fmt(c.net)}</strong></td>
                 </tr>`).join('')}
             </tbody>
           </table>
         </div>`;
     }
 
-    window.releasePayroll = () => { salaryReleased = true; HRMApp.showToast('Đã chốt bảng lương và phát hành Phiếu lương (M04-03)!'); render(HRMApp.getRole()); };
-    window.approveDir = () => { dirApproved = true; HRMApp.showToast('Ban Lãnh đạo đã phê duyệt chi trả Bảng lương tháng 12!'); render(HRMApp.getRole()); };
+    window.releasePayroll = () => {
+      HRMStore.update(d => { d.salaryReleased = true; });
+      HRMApp.showToast('Đã chốt bảng lương và phát hành Phiếu lương (M04-03)!');
+      HRMApp.refreshShellBadges();
+      render(HRMApp.getRole());
+    };
+    window.approveDir = () => {
+      HRMStore.update(d => { d.dirApproved = true; });
+      HRMApp.showToast('Ban Lãnh đạo đã phê duyệt chi trả Bảng lương tháng 12!');
+      HRMApp.refreshShellBadges();
+      render(HRMApp.getRole());
+    };
 
     HRMApp.initShell({
       activeKey: 'payroll',
