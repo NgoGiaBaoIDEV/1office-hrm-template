@@ -134,6 +134,7 @@ window.HRMApp = (function () {
           <strong>1Office · 1HRM</strong>
           <span>Webapp HRM Multi-Page</span>
         </div>
+        <button class="sidebar-close" id="sidebarCloseBtn" type="button" aria-label="Đóng menu">✕</button>
       </div>
       ${sectionsHtml}
       <div class="sidebar-foot">
@@ -153,6 +154,11 @@ window.HRMApp = (function () {
         overlay.classList.remove('open');
       });
     }
+
+    document.getElementById('sidebarCloseBtn').onclick = () => {
+      sidebar.classList.remove('mobile-open');
+      overlay.classList.remove('open');
+    };
 
     document.getElementById('resetDemoBtn').onclick = () => {
       if (window.HRMStore) {
@@ -184,13 +190,13 @@ window.HRMApp = (function () {
 
     topbar.innerHTML = `
       <div class="crumb">
-        <button class="menu-toggle" id="menuToggleBtn" type="button">☰ Menu</button>
-        <code>1HRM</code> / ${breadcrumb}
+        <button class="menu-toggle" id="menuToggleBtn" type="button" aria-label="Mở menu">☰</button>
+        <code>1HRM</code><span class="crumb-path">/ ${breadcrumb}</span>
       </div>
       <div class="topbar-right">
         <div class="notif-wrap">
           <button class="notif-btn" id="notifBtn" type="button">
-            <span>Inbox duyệt (M00-03)</span>
+            <span>Inbox<span class="notif-label-full"> duyệt (M00-03)</span></span>
             <span class="notif-count" id="notifCount">0</span>
           </button>
           <div class="notif-panel" id="notifPanel">
@@ -208,7 +214,7 @@ window.HRMApp = (function () {
             <option value="ADM">ADM · System Admin (Rule)</option>
           </select>
         </div>
-        <a class="btn" href="login.html" title="Màn hình Đăng nhập M00-01">Đăng xuất</a>
+        <a class="btn logout-btn" href="login.html" title="Màn hình Đăng nhập M00-01">Đăng xuất</a>
       </div>
     `;
 
