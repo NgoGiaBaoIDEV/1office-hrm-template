@@ -184,9 +184,35 @@ window.HRMApp = (function () {
     updateSidebarPendingBadge(role);
   }
 
+  const ROLE_OPTIONS = [
+    { key: 'MGR', label: 'MGR · Quản lý trực tiếp (Team)' },
+    { key: 'EMP', label: 'EMP · Nhân viên (ESS - Self)' },
+    { key: 'HR', label: 'HR · Nhân sự & C&B (All)' },
+    { key: 'DIR', label: 'DIR · Ban Lãnh đạo (Read)' },
+    { key: 'ADM', label: 'ADM · System Admin (Rule)' }
+  ];
+  let roleChangeCallback = null;
+
+  function applyRoleChange(role) {
+    const nextRole = setRole(role);
+    const valEl = document.getElementById('roleBtnVal');
+    const found = ROLE_OPTIONS.find(r => r.key === nextRole);
+    if (valEl && found) valEl.textContent = found.label;
+    document.querySelectorAll('#roleMenu .role-opt').forEach(opt => {
+      const isMatch = opt.dataset.role === nextRole;
+      opt.classList.toggle('active', isMatch);
+      if (opt.lastElementChild) opt.lastElementChild.textContent = isMatch ? '✓' : '';
+    });
+    syncSidebarVisibility(nextRole);
+    renderNotifList(nextRole);
+    if (roleChangeCallback) roleChangeCallback(nextRole);
+  }
+
   function renderTopbar(breadcrumb, activeRole, onRoleChange) {
     const topbar = document.getElementById('appTopbar');
     if (!topbar) return;
+    roleChangeCallback = onRoleChange;
+    const currentOpt = ROLE_OPTIONS.find(r => r.key === activeRole) || ROLE_OPTIONS[0];
 
     topbar.innerHTML = `
       <div class="crumb">
@@ -204,15 +230,19 @@ window.HRMApp = (function () {
             <div class="notif-list" id="notifList"></div>
           </div>
         </div>
-        <div class="role-box">
-          <label for="roleSelect">Vai trò:</label>
-          <select id="roleSelect">
-            <option value="MGR">MGR · Quản lý trực tiếp (Team)</option>
-            <option value="EMP">EMP · Nhân viên (ESS - Self)</option>
-            <option value="HR">HR · Nhân sự &amp; C&amp;B (All)</option>
-            <option value="DIR">DIR · Ban Lãnh đạo (Read)</option>
-            <option value="ADM">ADM · System Admin (Rule)</option>
-          </select>
+        <div class="role-wrap">
+          <button class="role-box" id="roleBtn" type="button" aria-haspopup="listbox">
+            <span class="role-box-label">Vai trò:</span>
+            <span class="role-box-val" id="roleBtnVal">${currentOpt.label}</span>
+            <span style="font-size:10px;color:var(--orange-hover);">▼</span>
+          </button>
+          <div class="role-menu" id="roleMenu" role="listbox">
+            ${ROLE_OPTIONS.map(r => `
+              <button type="button" class="role-opt${r.key === activeRole ? ' active' : ''}" data-role="${r.key}">
+                <span>${r.label}</span>
+                <span>${r.key === activeRole ? '✓' : ''}</span>
+              </button>`).join('')}
+          </div>
         </div>
         <a class="btn logout-btn" href="login.html" title="Màn hình Đăng nhập M00-01">Đăng xuất</a>
       </div>
@@ -228,22 +258,32 @@ window.HRMApp = (function () {
 
     const notifBtn = document.getElementById('notifBtn');
     const notifPanel = document.getElementById('notifPanel');
+    const roleBtn = document.getElementById('roleBtn');
+    const roleMenu = document.getElementById('roleMenu');
+
     notifBtn.addEventListener('click', (e) => {
       e.stopPropagation();
+      roleMenu.classList.remove('open');
       renderNotifList(getRole());
       notifPanel.classList.toggle('open');
     });
-    document.addEventListener('click', (e) => {
-      if (!notifPanel.contains(e.target) && e.target !== notifBtn) notifPanel.classList.remove('open');
+
+    roleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      notifPanel.classList.remove('open');
+      roleMenu.classList.toggle('open');
     });
 
-    const sel = document.getElementById('roleSelect');
-    sel.value = activeRole;
-    sel.addEventListener('change', (e) => {
-      const nextRole = setRole(e.target.value);
-      syncSidebarVisibility(nextRole);
-      renderNotifList(nextRole);
-      onRoleChange(nextRole);
+    roleMenu.querySelectorAll('.role-opt').forEach(opt => {
+      opt.addEventListener('click', () => {
+        roleMenu.classList.remove('open');
+        applyRoleChange(opt.dataset.role);
+      });
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!notifPanel.contains(e.target) && e.target !== notifBtn) notifPanel.classList.remove('open');
+      if (!roleMenu.contains(e.target) && !roleBtn.contains(e.target)) roleMenu.classList.remove('open');
     });
   }
 
@@ -263,11 +303,7 @@ window.HRMApp = (function () {
       </div>
     `;
     document.getElementById('guardSwitchBtn').onclick = () => {
-      const sel = document.getElementById('roleSelect');
-      if (sel) {
-        sel.value = switchTo;
-        sel.dispatchEvent(new Event('change'));
-      }
+      applyRoleChange(switchTo);
     };
   }
 
