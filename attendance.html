@@ -126,13 +126,15 @@
         HR: {
           scope: 'ALL · Toàn công ty (CRUDX)',
           sub: 'Giám sát đơn từ, cấu hình &amp; phân ca, khóa bảng công tháng và đồng bộ sang Bảng lương (M04-02).',
-          actions: `<button class="btn" onclick="toggleLockTimesheet()">${data.timesheetLocked ? 'Mở khóa công T12' : 'Chốt công T12 (M03-01)'}</button>
+          actions: `<button class="btn" onclick="exportAttCsv()">Xuất CSV (M03)</button>
+                    <button class="btn" onclick="toggleLockTimesheet()">${data.timesheetLocked ? 'Mở khóa công T12' : 'Chốt công T12 (M03-01)'}</button>
                     <a class="btn btn-primary" href="payroll.html">Đồng bộ Payroll (M04-02) →</a>`
         },
         DIR: {
           scope: 'ALL · Ban Lãnh đạo (Read-Only)',
           sub: 'Theo dõi tổng quan tỷ lệ chuyên cần, làm thêm giờ và trạng thái chốt công toàn công ty.',
-          actions: `<a class="btn" href="index.html">Xem Dashboard điều hành →</a>`
+          actions: `<button class="btn" onclick="exportAttCsv()">Xuất CSV (M03)</button>
+                    <a class="btn" href="index.html">Xem Dashboard điều hành →</a>`
         },
         ADM: {
           scope: 'SYSTEM · Cấu hình Rule (Ẩn dữ liệu đơn)',
@@ -173,12 +175,30 @@
 
       const ws = document.getElementById('workspaceCard');
       if (currentRole === 'ADM') {
-        HRMApp.renderGuard(ws, {
-          title: 'Phạm vi bảo mật dữ liệu nghiệp vụ (RBAC Guard)',
-          desc: 'Theo Ma trận Phân quyền 1HRM (M03 & M10), System Admin (ADM) chỉ quản trị kết nối thiết bị chấm công & Luồng duyệt động (M10-03), không xem dữ liệu đơn từ hay bảng công chi tiết.',
-          switchTo: 'MGR',
-          switchLabel: 'Chuyển thử sang quyền Quản lý (MGR)'
-        });
+        const rules = data.attendanceRules || [];
+        ws.innerHTML = `
+          <div class="card-head">
+            <h2>Cấu hình Thiết bị Chấm công &amp; Rule GPS / FaceID (ADM)</h2>
+            <span class="badge b-adm">ALL · Rule máy CC / GPS</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Mã rule</th><th>Thiết bị / Quy tắc chấm công</th><th>Phạm vi áp dụng</th><th>Trạng thái</th></tr></thead>
+              <tbody>
+                ${rules.map((r, i) => `
+                  <tr>
+                    <td><span class="req-id">${r.code}</span></td>
+                    <td><strong>${r.name}</strong></td>
+                    <td>${r.zone}</td>
+                    <td><button class="switch-btn ${r.enabled?'sw-on':'sw-off'}" onclick="toggleAttRule(${i})">${r.enabled?'Đang bật':'Đang tắt'}</button></td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+          <div class="table-foot">
+            <span><strong>RBAC Privacy Guard:</strong> Dữ liệu chi tiết Đơn từ (M03-03) và Bảng công cá nhân (M03-01) được ẩn với System Admin.</span>
+            <button class="btn-xs btn-ok" onclick="HRMApp.applyRoleChange('MGR')">Xem thử quyền Quản lý (MGR)</button>
+          </div>`;
         return;
       }
 
@@ -452,6 +472,40 @@
       HRMApp.showToast(`Đã tạo đơn ${newCode} thành công!`);
       HRMApp.refreshShellBadges();
       render();
+    };
+
+    window.toggleAttRule = (i) => {
+      let code = '', enabled = false;
+      HRMStore.update(d => {
+        if (!d.attendanceRules || !d.attendanceRules[i]) return;
+        d.attendanceRules[i].enabled = !d.attendanceRules[i].enabled;
+        code = d.attendanceRules[i].code;
+        enabled = d.attendanceRules[i].enabled;
+        HRMStore.appendLog(d, 'ADM', 'M03', `${enabled ? 'Bật' : 'Tắt'} rule thiết bị chấm công ${code}`);
+      });
+      HRMApp.showToast(`Đã lưu rule ${code}: ${enabled ? 'Đang bật' : 'Đang tắt'}`);
+      render();
+    };
+
+    window.exportAttCsv = () => {
+      const data = HRMStore.get();
+      if (subView === 'timesheets') {
+        const rows = getScoped(data.timesheets).map(t => {
+          const ot = HRMStore.getApprovedOtForEmp(data, t.id);
+          return [t.id, t.emp, t.dept, t.method, `${t.actual}/${t.std}`, (t.baseOt + ot).toFixed(1), t.late];
+        });
+        HRMApp.exportCsv('1HRM_BangCong_M03_01.csv', ['Mã NV', 'Nhân sự', 'Phòng ban', 'Hình thức', 'Công thực/Chuẩn', 'Tổng OT (h)', 'Đi muộn'], rows);
+        HRMStore.logAction(currentRole, 'M03-01', `Xuất CSV bảng công (${rows.length} nhân sự)`);
+      } else if (subView === 'shifts') {
+        const rows = getScoped(data.employees).map(e => [e.id, e.name, e.dept, e.shift]);
+        HRMApp.exportCsv('1HRM_PhanCa_M03_02.csv', ['Mã NV', 'Nhân sự', 'Phòng ban', 'Mã ca'], rows);
+        HRMStore.logAction(currentRole, 'M03-02', `Xuất CSV danh sách phân ca (${rows.length} dòng)`);
+      } else {
+        const rows = getScoped(data.requests).map(r => [r.code, r.empId, r.emp, r.dept, r.type, r.time, r.status]);
+        HRMApp.exportCsv('1HRM_DonTu_M03_03.csv', ['Mã đơn', 'Mã NV', 'Nhân sự', 'Phòng ban', 'Loại đơn', 'Thời gian', 'Trạng thái'], rows);
+        HRMStore.logAction(currentRole, 'M03-03', `Xuất CSV ${rows.length} đơn từ trực tuyến`);
+      }
+      HRMApp.showToast('Đã xuất file CSV Chấm công & Đơn từ!');
     };
 
     HRMApp.initShell({

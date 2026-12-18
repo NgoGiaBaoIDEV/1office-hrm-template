@@ -131,10 +131,13 @@
 
       document.getElementById('scopeChip').textContent = scopeMap[role];
       document.getElementById('roleSub').textContent = subMap[role];
+      const csvBtn = (role === 'HR' || role === 'DIR')
+        ? `<button class="btn" onclick="exportRecCsv()">Xuất CSV (${subView === 'requisitions' ? 'M01-01' : subView === 'campaigns' ? 'M01-02' : 'M01-03'})</button>`
+        : '';
       actions.innerHTML = (role === 'HR' || role === 'MGR')
-        ? `<button class="btn btn-primary" onclick="document.getElementById('reqModal').classList.add('open')">+ Đề xuất tuyển (M01-01)</button>
+        ? `${csvBtn}<button class="btn btn-primary" onclick="document.getElementById('reqModal').classList.add('open')">+ Đề xuất tuyển (M01-01)</button>
            <a class="btn" href="employees.html">Xem Core HR (M02) →</a>`
-        : `<button class="btn btn-primary" onclick="setSubView('requisitions')">Xem định biên chờ duyệt</button>`;
+        : `${csvBtn}<button class="btn btn-primary" onclick="setSubView('requisitions')">Xem định biên chờ duyệt</button>`;
 
       kpi.innerHTML = [
         { label: 'Ứng viên Pipeline', val: scoped.length, sub: 'Lưu bền vững trên Store' },
@@ -347,6 +350,24 @@
       HRMApp.showToast(`Đã gửi đề xuất ${code}: ${pos}`);
       HRMApp.refreshShellBadges();
       setSubView('requisitions');
+    };
+
+    window.exportRecCsv = () => {
+      const data = HRMStore.get();
+      if (subView === 'requisitions') {
+        const rows = data.requisitions.map(r => [r.code, r.pos, r.dept, r.qty, r.budget, r.status]);
+        HRMApp.exportCsv('1HRM_DinhBien_M01_01.csv', ['Mã ĐX', 'Vị trí', 'Phòng ban', 'SL', 'Ngân sách', 'Trạng thái'], rows);
+        HRMStore.logAction(currentRole, 'M01-01', `Xuất CSV ${rows.length} đề xuất định biên`);
+      } else if (subView === 'campaigns') {
+        const rows = data.campaigns.map(c => [c.code, c.name, c.channel, c.applicants, c.status]);
+        HRMApp.exportCsv('1HRM_ChienDich_M01_02.csv', ['Mã CD', 'Tên chiến dịch', 'Kênh', 'Số CV', 'Trạng thái'], rows);
+        HRMStore.logAction(currentRole, 'M01-02', `Xuất CSV ${rows.length} chiến dịch tuyển dụng`);
+      } else {
+        const rows = data.candidates.map(c => [c.id, c.name, c.pos, c.dept, c.score, c.stage, c.pvNote]);
+        HRMApp.exportCsv('1HRM_UngVien_M01_03.csv', ['Mã UV', 'Họ tên', 'Vị trí', 'Phòng ban', 'AI Match', 'Giai đoạn', 'Ghi chú PV'], rows);
+        HRMStore.logAction(currentRole, 'M01-03', `Xuất CSV ${rows.length} hồ sơ ứng viên ATS`);
+      }
+      HRMApp.showToast('Đã xuất file CSV Tuyển dụng!');
     };
 
     HRMApp.initShell({

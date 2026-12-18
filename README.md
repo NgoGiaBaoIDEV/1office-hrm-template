@@ -4,10 +4,11 @@ Hệ thống giao diện Frontend Webapp HRM đa trang bám sát kiến trúc Si
 
 ## Kiến trúc & Điểm nổi bật
 - `assets/store.js` — **Single Source of Truth** lưu dữ liệu bền vững qua `localStorage` và liên thông thật giữa các module:
-  - **M01 Tuyển dụng → M02 Hồ sơ → M05 Bảo hiểm:** Chuyển ứng viên trúng tuyển tự động tạo hồ sơ nhân viên & hồ sơ báo tăng BHXH.
-  - **M03 Đơn từ & Công → M04 Tiền lương:** Duyệt đơn OT tự động cộng giờ OT và tiền thực lĩnh vào Bảng lương & Phiếu lương cá nhân (hỗ trợ tùy chỉnh đơn giá OT tại `M04-01` & in/xuất PDF Phiếu lương `M04-03`).
+  - **M01 Tuyển dụng → M02 Hồ sơ → M05 Bảo hiểm (`FLOW-1`):** Chuyển ứng viên trúng tuyển tự động tạo hồ sơ nhân viên & hồ sơ báo tăng BHXH.
+  - **M03 Đơn từ & Công → M04 Tiền lương (`FLOW-2`):** Duyệt đơn OT tự động cộng giờ OT và tiền thực lĩnh vào Bảng lương & Phiếu lương cá nhân (hỗ trợ tùy chỉnh đơn giá OT tại `M04-01` & in/xuất PDF Phiếu lương `M04-03`).
+  - **M06/07 Đánh giá & KPI → M04 Thưởng & M09 Đào tạo (`FLOW-3`):** Chấm KPI `9.0` hoặc Đánh giá `Loại A` tự động cộng thưởng hiệu suất sang Bảng lương `M04`, và cho phép lập kế hoạch đào tạo chuyển thẳng sang `M09`.
   - **M00-02 Dashboard & M00-03 Inbox:** Tự động tính lại số liệu theo thời gian thực theo 5 vai trò.
-  - **M10 Audit Log:** Ghi nhận lịch sử thao tác thực tế trên các phân hệ (`M01`–`M10`) và hỗ trợ xuất CSV.
+  - **M03 ADM & M10 Audit Log:** Admin (`ADM`) bật/tắt Rule thiết bị FaceID/GPS tại `M03`; mọi thao tác đều ghi nhận vào `M10 Audit Log` và hỗ trợ **Xuất CSV (`UTF-8 BOM`)** trên đầy đủ các phân hệ (`M01`–`M10`).
 - `assets/common.css` — Design system dùng chung + Responsive Mobile Drawer Sidebar (`< 900px`), tối ưu bảng trên mobile (`< 680px`) & `@media print` cho Phiếu lương.
 - `assets/common.js` — Shared Navigation Sidebar, Topbar, Inbox thông báo (`M00-03`), Role Switcher, xuất CSV (`UTF-8 BOM`) & nút **Khôi phục dữ liệu mẫu**.
 - `sitemap.html` — Sơ đồ Sitemap & Ma trận Phân quyền tương tác 5 vai trò.

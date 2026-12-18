@@ -93,11 +93,12 @@
 
       document.getElementById('scopeChip').textContent = role === 'HR' ? 'ALL · Full CRUD Khóa học' : role === 'MGR' ? 'TEAM · Đề xuất đào tạo' : role === 'EMP' ? 'SELF · Học & Đánh giá' : 'ALL · Báo cáo đào tạo';
       document.getElementById('roleSub').textContent = 'Tổ chức khóa học nội bộ, quản lý buổi học, điểm danh học viên và đánh giá giảng viên sau đào tạo.';
+      const csvBtn = (role === 'HR' || role === 'DIR') ? `<button class="btn" onclick="exportTrainingCsv()">Xuất CSV (M09)</button>` : '';
       actions.innerHTML = role === 'HR'
-        ? `<button class="btn btn-primary" onclick="document.getElementById('courseModal').classList.add('open')">+ Tạo khóa đào tạo</button>`
+        ? `${csvBtn}<button class="btn btn-primary" onclick="document.getElementById('courseModal').classList.add('open')">+ Tạo khóa đào tạo</button>`
         : role === 'MGR'
           ? `<button class="btn btn-primary" onclick="document.getElementById('proposeModal').classList.add('open')">Đề xuất khóa học cho Team</button>`
-          : '';
+          : csvBtn;
 
       const avgPct = Math.round(data.courses.reduce((s, c) => s + c.progress, 0) / data.courses.length);
       kpi.innerHTML = [
@@ -216,6 +217,12 @@
       document.getElementById('courseModal').classList.remove('open');
       HRMApp.showToast(`Đã tạo khóa ${id}: ${title}`);
       render(currentRole);
+    };
+    window.exportTrainingCsv = () => {
+      const rows = HRMStore.get().courses.map(c => [c.id, c.title, c.trainer, c.dept, c.date, `${c.progress}%`, c.status, c.rating || '']);
+      HRMApp.exportCsv('1HRM_DaoTao_M09.csv', ['Mã khóa', 'Tên khóa học', 'Giảng viên', 'Đối tượng', 'Ngày học', 'Tiến độ', 'Trạng thái', 'Đánh giá'], rows);
+      HRMStore.logAction(currentRole, 'M09-01', `Xuất CSV ${rows.length} khóa đào tạo`);
+      HRMApp.showToast(`Đã xuất ${rows.length} khóa đào tạo ra CSV!`);
     };
 
     HRMApp.initShell({

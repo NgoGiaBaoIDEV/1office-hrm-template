@@ -98,6 +98,12 @@ window.HRMStore = (function () {
       { key: 'AUDIT', title: 'Ghi nhật ký truy cập & thay đổi phân quyền', desc: 'Lưu vết toàn bộ thao tác chỉnh sửa bảng lương & Nhóm người dùng', enabled: true }
     ],
     otRate: 300000,
+    attendanceRules: [
+      { code: 'FACEID-VP', name: 'Máy chấm công FaceID Văn phòng (Tầng 3 & 5)', zone: 'IP 192.168.10.0/24 · Camera AI', enabled: true },
+      { code: 'GPS-MOBILE', name: 'Chấm công GPS 1Office Mobile App', zone: 'Bán kính ≤ 150m quanh trụ sở', enabled: true },
+      { code: 'WIFI-CHECK', name: 'Xác thực WiFi nội bộ doanh nghiệp', zone: 'SSID: 1Office-Staff', enabled: true },
+      { code: 'GRACE-15M', name: 'Ngưỡng đi muộn cho phép (Grace Time)', zone: 'Tính đi muộn sau 08:45 sáng', enabled: false }
+    ],
     auditLogs: [
       { time: '18/12/2026 08:30', role: 'ADM', module: 'M10-01', action: 'Khởi tạo cấu hình 5 Nhóm người dùng RBAC & 2FA/SSO' },
       { time: '18/12/2026 09:00', role: 'HR', module: 'M03-01', action: 'Đồng bộ dữ liệu máy chấm công FaceID & GPS tháng 12' }
@@ -200,5 +206,29 @@ window.HRMStore = (function () {
     return newId;
   }
 
-  return { get, save, update, reset, getApprovedOtForEmp, hireCandidate, appendLog, logAction };
+  function syncPerfBonus(data, empName, amount, sourceLabel, role) {
+    const row = data.payrollRows.find(r => r.name === empName);
+    if (!row) return 0;
+    row.kpiBonus = Number(row.kpiBonus || 0) + Number(amount || 0);
+    appendLog(data, role || 'MGR', 'M06/07→M04', `Xét thưởng ${sourceLabel} cho ${empName}: +${Number(amount).toLocaleString('vi-VN')} đ vào Bảng lương M04`);
+    return row.kpiBonus;
+  }
+
+  function proposeTrainingFromPerf(data, role, empName, skillTopic, dept) {
+    const id = `TRN-0${data.courses.length + 1}`;
+    const title = skillTopic || `Bồi dưỡng năng lực chuyên môn — ${empName}`;
+    data.courses.unshift({
+      id,
+      title,
+      trainer: 'Mentor Phòng ban (Đề xuất từ M06/07)',
+      date: '05/01/2027',
+      dept: dept || 'Kỹ thuật',
+      progress: 0,
+      status: 'Chờ HR duyệt'
+    });
+    appendLog(data, role || 'MGR', 'M06/07→M09', `Lập kế hoạch đào tạo ${id} (${title}) từ đánh giá hiệu suất`);
+    return id;
+  }
+
+  return { get, save, update, reset, getApprovedOtForEmp, hireCandidate, syncPerfBonus, proposeTrainingFromPerf, appendLog, logAction };
 })();

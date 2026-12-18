@@ -104,13 +104,16 @@
       const scopeLabels = { HR: 'ALL · Mở kỳ & Tổng hợp Đánh giá/KPI/OKR', MGR: 'TEAM · Giao & Chấm Phòng Kỹ thuật', EMP: 'SELF · Tự đánh giá & Check-in OKR', DIR: 'ALL · Theo dõi OKR Công ty (CRUD)' };
       document.getElementById('scopeChip').textContent = scopeLabels[role];
       document.getElementById('roleSub').textContent = 'Liên kết kết quả Đánh giá (M06), KPI (M07) và OKR (M08) sang xét thưởng (M04) & đào tạo (M09).';
+      const csvBtn = (role === 'HR' || role === 'DIR')
+        ? `<button class="btn" onclick="exportPerfCsv()">Xuất CSV (${activeTab === 'appraisal' ? 'M06' : activeTab === 'okr' ? 'M08' : 'M07'})</button>`
+        : '';
       actions.innerHTML = role === 'HR'
-        ? `<button class="btn" onclick="document.getElementById('kpiModal').classList.add('open')">+ Giao KPI (M07-01)</button>
+        ? `${csvBtn}<button class="btn" onclick="document.getElementById('kpiModal').classList.add('open')">+ Giao KPI (M07-01)</button>
            <button class="btn btn-primary" onclick="document.getElementById('appModal').classList.add('open')">+ Mở kỳ đánh giá (M06-01)</button>`
         : role === 'MGR'
           ? `<button class="btn" onclick="document.getElementById('kpiModal').classList.add('open')">+ Giao KPI Team</button>
              <button class="btn btn-primary" onclick="openOkrModal()">Check-in OKR (M08-02)</button>`
-          : `<button class="btn btn-primary" onclick="openOkrModal()">Check-in OKR (M08-02)</button>`;
+          : `${csvBtn}<button class="btn btn-primary" onclick="openOkrModal()">Check-in OKR (M08-02)</button>`;
 
       kpi.innerHTML = [
         { label: 'Kỳ đánh giá hiện tại', val: 'Q4 / 2026', sub: 'Đang trong giai đoạn chấm điểm' },
@@ -165,11 +168,18 @@
                   <td>${a.mgrScore}</td>
                   <td><span class="badge ${a.rank==='Đang xét'?'b-pending':'b-approved'}">${a.rank}</span></td>
                   <td>
-                    ${role === 'MGR' && a.rank === 'Đang xét'
-                      ? `<button class="btn-xs btn-ok" onclick="gradeApp('${a.id}')">Chấm Loại A</button>`
-                      : role === 'EMP' && a.selfScore === 'Chưa tự chấm'
-                        ? `<button class="btn-xs btn-ok" onclick="selfApp('${a.id}')">Gửi tự ĐG 9.0</button>`
-                        : `<span style="font-size:12px;color:var(--slate-600);">Đã ghi nhận</span>`}
+                    <div class="row-actions">
+                      ${role === 'MGR' && a.rank === 'Đang xét'
+                        ? `<button class="btn-xs btn-ok" onclick="gradeApp('${a.id}')">Chấm Loại A</button>`
+                        : role === 'EMP' && a.selfScore === 'Chưa tự chấm'
+                          ? `<button class="btn-xs btn-ok" onclick="selfApp('${a.id}')">Gửi tự ĐG 9.0</button>`
+                          : `<span style="font-size:12px;color:var(--slate-600);">Đã ghi nhận</span>`}
+                      ${(role === 'HR' || role === 'MGR')
+                        ? (a.trainingSuggested
+                            ? `<span class="badge b-info">Đã lập KH ĐT</span>`
+                            : `<button class="btn-xs btn-cancel" onclick="suggestTraining('${a.id}')">Đề xuất ĐT → M09</button>`)
+                        : ''}
+                    </div>
                   </td>
                 </tr>`).join('')}
             </tbody>
@@ -204,14 +214,19 @@
       render(currentRole);
     };
     window.rateKpi = (code) => {
+      let syncedAmt = 0;
       HRMStore.update(d => {
         const k = d.kpis.find(x => x.code === code);
         if (k) {
           k.score = '9.0 / 10';
           HRMStore.appendLog(d, currentRole, 'M07-02', `Chấm điểm ${code} (${k.owner}): 9.0 / 10`);
+          if (!k.bonusSynced) {
+            k.bonusSynced = true;
+            syncedAmt = HRMStore.syncPerfBonus(d, k.owner, 500000, code, currentRole) ? 500000 : 0;
+          }
         }
       });
-      HRMApp.showToast(`Đã chấm điểm ${code}`);
+      HRMApp.showToast(syncedAmt ? `Đã chấm ${code} & cộng +500.000 đ thưởng KPI sang M04!` : `Đã chấm điểm ${code}`);
       HRMApp.refreshShellBadges();
       render(currentRole);
     };
@@ -221,9 +236,49 @@
       render(currentRole);
     };
     window.gradeApp = (id) => {
-      HRMStore.update(d => { const a = d.appraisals.find(x => x.id === id); if (a) { a.mgrScore = '9.1 / 10'; a.rank = 'Loại A (Xuất sắc)'; } });
-      HRMApp.showToast(`Đã chấm đánh giá định kỳ!`);
+      let syncedAmt = 0;
+      HRMStore.update(d => {
+        const a = d.appraisals.find(x => x.id === id);
+        if (a) {
+          a.mgrScore = '9.1 / 10';
+          a.rank = 'Loại A (Xuất sắc)';
+          if (!a.bonusSynced) {
+            a.bonusSynced = true;
+            syncedAmt = HRMStore.syncPerfBonus(d, a.emp, 1000000, id, currentRole) ? 1000000 : 0;
+          }
+        }
+      });
+      HRMApp.showToast(syncedAmt ? `Đã chấm Loại A & cộng +1.000.000 đ thưởng sang M04!` : `Đã chấm đánh giá định kỳ!`);
       render(currentRole);
+    };
+    window.suggestTraining = (id) => {
+      let emp = '', trnId = '';
+      HRMStore.update(d => {
+        const a = d.appraisals.find(x => x.id === id);
+        if (!a || a.trainingSuggested) return;
+        a.trainingSuggested = true;
+        emp = a.emp;
+        trnId = HRMStore.proposeTrainingFromPerf(d, currentRole, a.emp, `Bồi dưỡng năng lực sau ${a.id} — ${a.emp}`, a.dept);
+      });
+      HRMApp.showToast(trnId ? `Đã lập khóa ${trnId} cho ${emp} tại M09 Đào tạo!` : 'Khóa đào tạo đã được đề xuất trước đó.');
+      render(currentRole);
+    };
+    window.exportPerfCsv = () => {
+      const data = HRMStore.get();
+      if (activeTab === 'appraisal') {
+        const rows = data.appraisals.map(a => [a.id, a.emp, a.dept, a.cycle, a.selfScore, a.mgrScore, a.rank]);
+        HRMApp.exportCsv('1HRM_Danh_Gia_M06.csv', ['Mã ĐG', 'Nhân sự', 'Phòng ban', 'Kỳ đánh giá', 'Tự ĐG', 'Quản lý chấm', 'Xếp loại'], rows);
+        HRMStore.logAction(currentRole, 'M06-02', `Xuất CSV ${rows.length} hồ sơ đánh giá định kỳ`);
+      } else if (activeTab === 'okr') {
+        const rows = data.okrs.map(o => [o.id, o.level, o.title, `${o.progress}%`]);
+        HRMApp.exportCsv('1HRM_OKR_M08.csv', ['Mã OKR', 'Cấp độ', 'Mục tiêu', 'Tiến độ'], rows);
+        HRMStore.logAction(currentRole, 'M08-01', `Xuất CSV ${rows.length} mục tiêu OKR`);
+      } else {
+        const rows = data.kpis.map(k => [k.code, k.owner, k.dept, k.metric, k.weight, `${k.progress}%`, k.score]);
+        HRMApp.exportCsv('1HRM_KPI_M07.csv', ['Mã KPI', 'Nhân sự', 'Phòng ban', 'Chỉ tiêu', 'Trọng số', 'Tiến độ', 'Điểm'], rows);
+        HRMStore.logAction(currentRole, 'M07-02', `Xuất CSV ${rows.length} chỉ tiêu KPI`);
+      }
+      HRMApp.showToast('Đã xuất file CSV Hiệu suất thành công!');
     };
     window.selfApp = (id) => {
       HRMStore.update(d => { const a = d.appraisals.find(x => x.id === id); if (a) a.selfScore = '9.0 / 10'; });

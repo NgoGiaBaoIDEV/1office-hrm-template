@@ -182,18 +182,19 @@
 
       ws.innerHTML = `
         <div class="card-head">
-          <h2>Bảng lương chi tiết theo nhân sự (Tự động cộng OT đã duyệt từ M03-03)</h2>
+          <h2>Bảng lương chi tiết (FLOW-2 OT M03 + FLOW-3 Thưởng M06/07 → M04)</h2>
           <span class="badge ${data.salaryReleased ? 'b-approved' : 'b-pending'}">${data.salaryReleased ? 'Đã phát hành' : 'Đang tạm tính'}</span>
         </div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Mã NV</th><th>Nhân sự</th><th>Phòng ban</th><th>Công (M03)</th><th>OT duyệt</th><th>Tổng Gross</th><th>Khấu trừ</th><th>Thực lĩnh</th></tr></thead>
+            <thead><tr><th>Mã NV</th><th>Nhân sự</th><th>Phòng ban</th><th>Công (M03)</th><th>OT duyệt</th><th>Thưởng KPI (M06/07)</th><th>Tổng Gross</th><th>Khấu trừ</th><th>Thực lĩnh</th></tr></thead>
             <tbody>
               ${computed.map(({ r, c }) => `
                 <tr>
                   <td><span class="req-id">${r.id}</span></td>
                   <td><strong>${r.name}</strong></td><td>${r.dept}</td><td>${c.workDays}</td>
                   <td><strong>${c.totalOt}h</strong></td>
+                  <td>${fmt(r.kpiBonus)}</td>
                   <td>${fmt(c.gross)}</td><td style="color:#991B1B;">-${fmt(c.deduct)}</td>
                   <td><strong style="color:#166534;">${fmt(c.net)}</strong></td>
                 </tr>`).join('')}
@@ -215,9 +216,9 @@
       const data = HRMStore.get();
       const rows = data.payrollRows.map(r => {
         const c = calcRow(data, r);
-        return [r.id, r.name, r.dept, c.workDays, `${c.totalOt}h`, c.gross, c.deduct, c.net];
+        return [r.id, r.name, r.dept, c.workDays, `${c.totalOt}h`, r.kpiBonus, c.gross, c.deduct, c.net];
       });
-      HRMApp.exportCsv('1HRM_BangLuong_T12.csv', ['Mã NV', 'Họ tên', 'Phòng ban', 'Công', 'OT duyệt', 'Tổng Gross', 'Khấu trừ', 'Thực lĩnh'], rows);
+      HRMApp.exportCsv('1HRM_BangLuong_T12.csv', ['Mã NV', 'Họ tên', 'Phòng ban', 'Công', 'OT duyệt', 'Thưởng KPI', 'Tổng Gross', 'Khấu trừ', 'Thực lĩnh'], rows);
       HRMStore.logAction('HR', 'M04-02', `Xuất bảng lương tháng 12 (${rows.length} nhân sự) ra CSV`);
       HRMApp.showToast('Đã tải xuống file 1HRM_BangLuong_T12.csv');
     };
