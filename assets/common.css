@@ -487,8 +487,8 @@ tbody tr:last-child td { border-bottom: none; }
   .kpi-grid { gap: 10px; }
   .kpi-card { padding: 11px 12px; }
   .kpi-val { font-size: 19px; }
-  .subnav { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
-  .subnav-btn { white-space: nowrap; padding: 7px 11px; font-size: 12px; }
+  .subnav { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+  .subnav-btn { flex-shrink: 0; white-space: nowrap; padding: 7px 11px; font-size: 12px; }
   th, td { padding: 8px 10px; font-size: 12px; }
 }
 

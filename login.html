@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>1Office (1HRM) — M00-01 Đăng nhập hệ thống</title>
+  <meta name="description" content="M00-01 Đăng nhập SSO, 2FA và chọn nhanh 5 vai trò RBAC cho Webapp HRM 1Office (1HRM)." />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23F25C05'/%3E%3Ctext x='16' y='21' font-family='Segoe UI,Arial' font-size='14' font-weight='800' fill='%23fff' text-anchor='middle'%3E1H%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="assets/common.css" />
   <style>
@@ -64,7 +65,7 @@
         <p>Đăng nhập một lần (SSO), bảo mật 2 lớp (2FA) và phân quyền 3 lớp theo Sơ đồ tổ chức · Nhóm User · Quy trình duyệt.</p>
       </div>
       <div class="feature-list">
-        <div class="feature-item">✓ Liên thông 9 phân hệ 1HRM (M01 → M09)</div>
+        <div class="feature-item">✓ Liên thông 11 nhóm phân hệ 1HRM (M00 → M10)</div>
         <div class="feature-item">✓ Đồng bộ Chấm công (M03) → Tiền lương (M04)</div>
         <div class="feature-item">✓ Tự động áp dụng quyền theo 5 vai trò RBAC</div>
       </div>
@@ -78,30 +79,32 @@
         <p style="font-size:12.5px;color:var(--slate-600);">Chọn nhanh vai trò Demo hoặc đăng nhập bằng email doanh nghiệp.</p>
       </div>
 
-      <div class="fg" style="margin-bottom:0;">
-        <label>Email công việc</label>
-        <input type="email" id="loginEmail" value="bao.tq@company.vn" />
-      </div>
-      <div class="fg" style="margin-bottom:0;">
-        <label>Mật khẩu &amp; Mã 2FA</label>
-        <input type="password" id="loginPass" value="••••••••••" />
-      </div>
-      <div class="fg" style="margin-bottom:0;">
-        <label>Đăng nhập với vai trò (Demo RBAC)</label>
-        <select id="loginRole" class="select" style="width:100%;">
-          <option value="MGR">MGR · Quản lý trực tiếp (Team)</option>
-          <option value="EMP">EMP · Nhân viên (ESS - Self)</option>
-          <option value="HR">HR · Bộ phận Nhân sự &amp; C&amp;B (All)</option>
-          <option value="DIR">DIR · Ban Lãnh đạo (Director)</option>
-          <option value="ADM">ADM · System Admin (RBAC)</option>
-        </select>
-      </div>
+      <form onsubmit="event.preventDefault();doLogin();" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="fg" style="margin-bottom:0;">
+          <label>Email công việc</label>
+          <input type="email" id="loginEmail" value="bao.tq@company.vn" required />
+        </div>
+        <div class="fg" style="margin-bottom:0;">
+          <label>Mật khẩu &amp; Mã 2FA</label>
+          <input type="password" id="loginPass" value="••••••••••" required />
+        </div>
+        <div class="fg" style="margin-bottom:0;">
+          <label>Đăng nhập với vai trò (Demo RBAC)</label>
+          <select id="loginRole" class="select" style="width:100%;">
+            <option value="MGR">MGR · Quản lý trực tiếp (Team)</option>
+            <option value="EMP">EMP · Nhân viên (ESS - Self)</option>
+            <option value="HR">HR · Bộ phận Nhân sự &amp; C&amp;B (All)</option>
+            <option value="DIR">DIR · Ban Lãnh đạo (Director)</option>
+            <option value="ADM">ADM · System Admin (RBAC)</option>
+          </select>
+        </div>
 
-      <button class="btn btn-primary" style="width:100%;padding:10px;" onclick="doLogin()">Đăng nhập vào 1HRM →</button>
+        <button class="btn btn-primary" type="submit" style="width:100%;padding:10px;">Đăng nhập vào 1HRM →</button>
+      </form>
 
       <div class="sso-row">
-        <button class="btn" onclick="doLogin('EMP')">SSO Google Workspace</button>
-        <button class="btn" onclick="doLogin('HR')">SSO Microsoft Azure</button>
+        <button class="btn" type="button" onclick="doLogin('EMP')">SSO Google Workspace</button>
+        <button class="btn" type="button" onclick="doLogin('HR')">SSO Microsoft Azure</button>
       </div>
 
       <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;">
@@ -113,15 +116,17 @@
       <div>
         <div style="font-size:11.5px;font-weight:700;color:var(--slate-600);margin-bottom:6px;">Vào nhanh 1-click theo từng vai trò:</div>
         <div class="quick-roles">
-          <button class="q-role" onclick="doLogin('HR')"><strong>HR / C&amp;B</strong><span>Toàn quyền 1HRM</span></button>
-          <button class="q-role" onclick="doLogin('MGR')"><strong>Quản lý (MGR)</strong><span>Duyệt đơn &amp; KPI Team</span></button>
-          <button class="q-role" onclick="doLogin('EMP')"><strong>Nhân viên (EMP)</strong><span>Cổng ESS &amp; Phiếu lương</span></button>
-          <button class="q-role" onclick="doLogin('ADM')"><strong>Admin (ADM)</strong><span>Cấu hình RBAC (M10)</span></button>
+          <button class="q-role" type="button" onclick="doLogin('HR')"><strong>HR / C&amp;B</strong><span>Toàn quyền 1HRM</span></button>
+          <button class="q-role" type="button" onclick="doLogin('MGR')"><strong>Quản lý (MGR)</strong><span>Duyệt đơn &amp; KPI Team</span></button>
+          <button class="q-role" type="button" onclick="doLogin('EMP')"><strong>Nhân viên (EMP)</strong><span>Cổng ESS &amp; Phiếu lương</span></button>
+          <button class="q-role" type="button" onclick="doLogin('DIR')"><strong>Lãnh đạo (DIR)</strong><span>Duyệt chi &amp; OKR</span></button>
+          <button class="q-role" type="button" style="grid-column:span 2;" onclick="doLogin('ADM')"><strong>System Admin (ADM)</strong><span>Cấu hình RBAC, 2FA, Workflow &amp; Audit Log (M10)</span></button>
         </div>
       </div>
     </section>
   </div>
 
+  <script src="assets/store.js"></script>
   <script src="assets/common.js"></script>
   <script>
     const emailByRole = {
@@ -138,6 +143,9 @@
     function doLogin(forcedRole) {
       const role = forcedRole || sel.value;
       HRMApp.setRole(role);
+      if (window.HRMStore) {
+        HRMStore.logAction(role, 'M00-01', `Đăng nhập cổng 1HRM với vai trò ${role}`);
+      }
       location.href = 'index.html';
     }
   </script>

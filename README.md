@@ -19,7 +19,7 @@ Hệ thống giao diện Frontend Webapp HRM đa trang bám sát kiến trúc Si
 4. `employees.html` — **M02:** Thông tin nhân sự (`M02-01/02` Hồ sơ, Gia hạn HĐ số & Xuất CSV, `M02-03` Quyết định nhân sự, `M02-04` Sơ đồ tổ chức)
 5. `attendance.html` — **M03:** Quản lý Chấm công (`M03-01` Bảng công, `M03-02` Phân ca trực tiếp, `M03-03` Đơn từ trực tuyến)
 6. `payroll.html` — **M04:** Quản lý Tiền lương (`M04-01` Công thức lương OT động, `M04-02` Bảng lương & Xuất CSV, `M04-03` In/PDF Phiếu lương cá nhân)
-7. `insurance.html` — **M05:** Kê khai bảo hiểm xã hội điện tử (`IVAN`)
+7. `insurance.html` — **M05:** Bảo hiểm xã hội (`M05-01` Hồ sơ BHXH/BHYT/BHTN & Xuất CSV, `M05-02` Kê khai điện tử `IVAN`)
 8. `performance.html` — **M06–M08:** Đánh giá định kỳ (`M06`), Giao & chấm điểm Hiệu suất KPI (`M07`) & Cây mục tiêu OKR (`M08`)
 9. `training.html` — **M09:** Quản lý đào tạo nội bộ (`M09-01` Đề xuất & duyệt khóa học, `M09-02` Học tập & đánh giá khóa học)
 10. `settings.html` — **M10:** Cài đặt hệ thống (`M10-01` RBAC, `M10-02` Tài khoản & 2FA, `M10-03` Workflow duyệt động & **Audit Log**)

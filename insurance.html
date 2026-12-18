@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>1Office (1HRM) — M05 Kê khai bảo hiểm IVAN</title>
+  <meta name="description" content="M05 Bảo hiểm Xã hội: Hồ sơ BHXH/BHYT/BHTN (M05-01) và Kê khai điện tử IVAN (M05-02) thuộc template 1Office (1HRM)." />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23F25C05'/%3E%3Ctext x='16' y='21' font-family='Segoe UI,Arial' font-size='14' font-weight='800' fill='%23fff' text-anchor='middle'%3E1H%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="assets/common.css" />
 </head>
@@ -15,14 +16,18 @@
       <section class="page-header">
         <div>
           <div class="ph-title-row">
-            <h1>Kê khai Bảo hiểm Xã hội Điện tử (IVAN)</h1>
-            <span class="scr-chip">M05-02</span>
+            <h1 id="pageTitle">Kê khai Bảo hiểm Xã hội Điện tử (IVAN)</h1>
+            <span class="scr-chip" id="scrChip">M05-02</span>
             <span class="scope-chip" id="scopeChip"></span>
           </div>
           <p id="roleSub"></p>
         </div>
         <div class="ph-actions" id="headerActions"></div>
       </section>
+      <div class="subnav" id="subnav">
+        <button class="subnav-btn active" onclick="setSubView('ivan')">M05-02 · Kê khai điện tử IVAN</button>
+        <button class="subnav-btn" onclick="setSubView('records')">M05-01 · Hồ sơ BHXH, BHYT, BHTN</button>
+      </div>
       <section class="kpi-grid" id="kpiGrid"></section>
       <section class="workspace-card" id="workspaceCard"></section>
     </main>
@@ -32,6 +37,23 @@
   <script src="assets/common.js"></script>
   <script>
     let currentRole = HRMApp.getRole();
+    let subView = 'ivan';
+    let bhQuery = '';
+
+    function setSubView(v) {
+      subView = v;
+      document.querySelectorAll('#subnav .subnav-btn').forEach((b, i) => {
+        b.classList.toggle('active', (i === 0 && v === 'ivan') || (i === 1 && v === 'records'));
+      });
+      render(currentRole);
+    }
+
+    function getScopedBh(role, data) {
+      const base = role === 'EMP' ? data.bhRecords.filter(r => r.self) : data.bhRecords;
+      if (!bhQuery) return base;
+      const q = bhQuery.toLowerCase();
+      return base.filter(r => `${r.id} ${r.emp} ${r.empId} ${r.bhxhNo}`.toLowerCase().includes(q));
+    }
 
     function render(role) {
       currentRole = role;
@@ -48,28 +70,76 @@
         return;
       }
 
-      const scoped = role === 'EMP' ? data.bhRecords.filter(r => r.self) : data.bhRecords;
-      const pendingCount = scoped.filter(x => x.status === 'Chờ nộp IVAN').length;
+      document.getElementById('pageTitle').textContent = subView === 'records'
+        ? 'Hồ sơ BHXH, BHYT, BHTN Nhân sự'
+        : 'Kê khai Bảo hiểm Xã hội Điện tử (IVAN)';
+      document.getElementById('scrChip').textContent = subView === 'records' ? 'M05-01' : 'M05-02';
+
+      const allScoped = role === 'EMP' ? data.bhRecords.filter(r => r.self) : data.bhRecords;
+      const scoped = getScopedBh(role, data);
+      const pendingCount = allScoped.filter(x => x.status === 'Chờ nộp IVAN').length;
       document.getElementById('scopeChip').textContent = role === 'HR' ? 'ALL · CRUD & Nộp IVAN' : role === 'EMP' ? 'SELF · Xem quá trình BH' : 'ALL · Báo cáo chi phí BH';
       document.getElementById('roleSub').textContent = 'Quản lý sổ BHXH, BHYT, BHTN và lập hồ sơ kê khai điện tử liên thông từ Tuyển dụng (M01) sang Bảng lương (M04).';
-      actions.innerHTML = role === 'HR'
-        ? `<button class="btn btn-primary" onclick="submitIvan()">${pendingCount ? `Nộp ${pendingCount} hồ sơ IVAN điện tử` : 'Đã nộp toàn bộ hồ sơ T12 ✓'}</button>`
-        : '';
+
+      const actionBtns = [];
+      if (role === 'HR' || role === 'DIR') {
+        actionBtns.push(`<button class="btn" onclick="exportBhCsv()">Xuất CSV BHXH</button>`);
+      }
+      if (role === 'HR') {
+        actionBtns.push(`<button class="btn btn-primary" onclick="submitIvan()">${pendingCount ? `Nộp ${pendingCount} hồ sơ IVAN điện tử` : 'Đã nộp toàn bộ hồ sơ T12 ✓'}</button>`);
+      }
+      actions.innerHTML = actionBtns.join('');
 
       kpi.innerHTML = [
-        { label: 'Hồ sơ tham gia BHXH', val: scoped.length, sub: 'Tự tăng khi tuyển mới từ M01' },
-        { label: 'Mức đóng NLĐ (10.5%)', val: role === 'EMP' ? '1.575.000 đ' : '1,42 tỷ', sub: 'Khấu trừ tự động tại M04' },
+        { label: 'Hồ sơ tham gia BHXH', val: allScoped.length, sub: 'Tự tăng khi tuyển mới từ M01' },
+        { label: 'Mức đóng NLĐ (10.5%)', val: role === 'EMP' ? '1.575.000 đ' : '1,42 tỷ', sub: 'BHXH 8% · BHYT 1.5% · BHTN 1%' },
         { label: 'Hồ sơ chờ nộp IVAN', val: pendingCount, sub: 'Đợt kê khai tháng 12/2026' },
         { label: 'Trạng thái liên thông', val: pendingCount === 0 ? 'Hoàn tất' : 'Đang chờ nộp', sub: 'Cổng BHXH Việt Nam (IVAN)' }
       ].map(k => `<div class="kpi-card"><div class="kpi-label">${k.label}</div><div class="kpi-val" style="font-size:21px;">${k.val}</div><div class="kpi-sub">${k.sub}</div></div>`).join('');
 
+      const filterBar = role === 'EMP' ? '' : `
+        <div class="filter-bar">
+          <div class="search-box">
+            <input type="search" id="bhSearch" value="${bhQuery.replace(/"/g, '&quot;')}" placeholder="Tìm mã HS, mã NV, tên nhân sự, mã số BHXH..." oninput="bhQuery=this.value;render(currentRole);" />
+          </div>
+        </div>`;
+
+      if (subView === 'records') {
+        ws.innerHTML = `
+          <div class="card-head"><h2>Sổ theo dõi Bảo hiểm Xã hội · Y tế · Thất nghiệp (${scoped.length})</h2></div>
+          ${filterBar}
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Mã HS</th><th>Nhân sự</th><th>Mã số BHXH</th><th>Lương đóng BH</th><th>NLĐ đóng (10.5%)</th><th>DN đóng (21.5%)</th></tr></thead>
+              <tbody>
+                ${scoped.length ? scoped.map(r => {
+                  const rawSalary = Number(String(r.baseSalary).replace(/[^\d]/g, '')) || 0;
+                  const dnPay = rawSalary ? `${Math.round(rawSalary * 0.215).toLocaleString('vi-VN')} đ` : '—';
+                  const nldPay = rawSalary ? `${Math.round(rawSalary * 0.105).toLocaleString('vi-VN')} đ` : r.empRate;
+                  return `
+                    <tr>
+                      <td><span class="req-id">${r.id}</span></td>
+                      <td><strong>${r.emp}</strong><br><small style="color:var(--slate-600);">${r.empId}</small></td>
+                      <td>${r.bhxhNo}</td>
+                      <td><strong>${r.baseSalary}</strong></td>
+                      <td>${nldPay}</td>
+                      <td>${dnPay}</td>
+                    </tr>`;
+                }).join('') : `<tr><td colspan="6" class="empty">Không tìm thấy hồ sơ bảo hiểm khớp điều kiện.</td></tr>`}
+              </tbody>
+            </table>
+          </div>`;
+        return;
+      }
+
       ws.innerHTML = `
-        <div class="card-head"><h2>Danh sách Hồ sơ Bảo hiểm xã hội (${scoped.length})</h2></div>
+        <div class="card-head"><h2>Danh sách Hồ sơ Kê khai IVAN (${scoped.length})</h2></div>
+        ${filterBar}
         <div class="table-wrap">
           <table>
             <thead><tr><th>Mã</th><th>Nhân sự</th><th>Mã số BHXH</th><th>Mức lương đóng BH</th><th>Khấu trừ NLĐ</th><th>Trạng thái</th></tr></thead>
             <tbody>
-              ${scoped.map(r => `
+              ${scoped.length ? scoped.map(r => `
                 <tr>
                   <td><span class="req-id">${r.id}</span></td>
                   <td><strong>${r.emp}</strong><br><small style="color:var(--slate-600);">${r.empId}</small></td>
@@ -77,11 +147,18 @@
                   <td><strong>${r.baseSalary}</strong></td>
                   <td>${r.empRate}</td>
                   <td><span class="badge ${r.status==='Chờ nộp IVAN'?'b-pending':'b-approved'}">${r.status}</span></td>
-                </tr>`).join('')}
+                </tr>`).join('') : `<tr><td colspan="6" class="empty">Không tìm thấy hồ sơ bảo hiểm khớp điều kiện.</td></tr>`}
             </tbody>
           </table>
         </div>`;
     }
+
+    window.exportBhCsv = () => {
+      const rows = getScopedBh(currentRole, HRMStore.get()).map(r => [r.id, r.empId, r.emp, r.bhxhNo, r.baseSalary, r.empRate, r.status]);
+      HRMApp.exportCsv('1HRM_Bao_Hiem_BHXH.csv', ['Mã HS', 'Mã NV', 'Nhân sự', 'Mã số BHXH', 'Lương đóng BH', 'Tỷ lệ NLĐ', 'Trạng thái IVAN'], rows);
+      HRMStore.logAction(currentRole, 'M05-01', `Xuất CSV ${rows.length} hồ sơ BHXH/IVAN`);
+      HRMApp.showToast(`Đã xuất ${rows.length} hồ sơ BHXH ra file CSV!`);
+    };
 
     window.submitIvan = () => {
       let updated = 0;
