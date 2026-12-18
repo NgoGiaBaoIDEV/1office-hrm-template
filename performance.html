@@ -60,6 +60,20 @@
     </div>
   </div>
 
+  <!-- Create KPI Modal (M07-01 / M07-02) -->
+  <div class="modal-backdrop" id="kpiModal">
+    <div class="modal">
+      <h3>Giao chỉ tiêu KPI mới (M07-01 / M07-02)</h3>
+      <div class="fg"><label>Nhân sự thực hiện</label><input type="text" id="kOwner" value="Nguyễn Minh Anh" /></div>
+      <div class="fg"><label>Chỉ tiêu KPI</label><input type="text" id="kMetric" placeholder="VD: Tối ưu điểm Lighthouse Mobile > 95" /></div>
+      <div class="fg"><label>Trọng số</label><input type="text" id="kWeight" value="20%" /></div>
+      <div class="modal-foot">
+        <button class="btn" onclick="document.getElementById('kpiModal').classList.remove('open')">Hủy</button>
+        <button class="btn btn-primary" onclick="addKpi()">Giao KPI</button>
+      </div>
+    </div>
+  </div>
+
   <script src="assets/store.js"></script>
   <script src="assets/common.js"></script>
   <script>
@@ -90,8 +104,12 @@
       document.getElementById('scopeChip').textContent = scopeLabels[role];
       document.getElementById('roleSub').textContent = 'Liên kết kết quả Đánh giá (M06), KPI (M07) và OKR (M08) sang xét thưởng (M04) & đào tạo (M09).';
       actions.innerHTML = role === 'HR'
-        ? `<button class="btn btn-primary" onclick="document.getElementById('appModal').classList.add('open')">+ Mở kỳ đánh giá (M06-01)</button>`
-        : `<button class="btn btn-primary" onclick="openOkrModal()">Check-in OKR (M08-02)</button>`;
+        ? `<button class="btn" onclick="document.getElementById('kpiModal').classList.add('open')">+ Giao KPI (M07-01)</button>
+           <button class="btn btn-primary" onclick="document.getElementById('appModal').classList.add('open')">+ Mở kỳ đánh giá (M06-01)</button>`
+        : role === 'MGR'
+          ? `<button class="btn" onclick="document.getElementById('kpiModal').classList.add('open')">+ Giao KPI Team</button>
+             <button class="btn btn-primary" onclick="openOkrModal()">Check-in OKR (M08-02)</button>`
+          : `<button class="btn btn-primary" onclick="openOkrModal()">Check-in OKR (M08-02)</button>`;
 
       kpi.innerHTML = [
         { label: 'Kỳ đánh giá hiện tại', val: 'Q4 / 2026', sub: 'Đang trong giai đoạn chấm điểm' },
@@ -167,8 +185,31 @@
         </div>`}`;
     }
 
+    window.addKpi = () => {
+      const owner = document.getElementById('kOwner').value.trim() || 'Nguyễn Minh Anh';
+      const metric = document.getElementById('kMetric').value.trim() || 'Hoàn thành mục tiêu hiệu suất Quý';
+      const weight = document.getElementById('kWeight').value.trim() || '20%';
+      let code = '';
+      HRMStore.update(d => {
+        code = `KPI-0${d.kpis.length + 1}`;
+        d.kpis.unshift({ code, owner, dept: 'Kỹ thuật', team: true, self: owner === 'Nguyễn Minh Anh', metric, weight, progress: 0, score: 'Chờ chấm' });
+        HRMStore.appendLog(d, currentRole, 'M07-01', `Giao chỉ tiêu ${code} cho ${owner}`);
+      });
+      document.getElementById('kMetric').value = '';
+      document.getElementById('kpiModal').classList.remove('open');
+      HRMApp.showToast(`Đã giao chỉ tiêu ${code} cho ${owner}`);
+      HRMApp.refreshShellBadges();
+      activeTab = 'kpi';
+      render(currentRole);
+    };
     window.rateKpi = (code) => {
-      HRMStore.update(d => { const k = d.kpis.find(x => x.code === code); if (k) k.score = '9.0 / 10'; });
+      HRMStore.update(d => {
+        const k = d.kpis.find(x => x.code === code);
+        if (k) {
+          k.score = '9.0 / 10';
+          HRMStore.appendLog(d, currentRole, 'M07-02', `Chấm điểm ${code} (${k.owner}): 9.0 / 10`);
+        }
+      });
       HRMApp.showToast(`Đã chấm điểm ${code}`);
       HRMApp.refreshShellBadges();
       render(currentRole);

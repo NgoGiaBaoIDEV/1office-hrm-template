@@ -77,6 +77,12 @@
       cursor: pointer;
     }
     .btn-print:hover { background: var(--orange-tint); color: var(--orange-dark); }
+    @media (max-width: 680px) {
+      .toolbar { padding: 10px 12px; gap: 8px; flex-wrap: wrap; }
+      .toolbar-left { width: 100%; overflow-x: auto; flex-wrap: nowrap; gap: 6px; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+      .toolbar-left > * { flex-shrink: 0; }
+      .btn-print { padding: 6px 10px; font-size: 11px; }
+    }
 
     /* Document Sheet Wrapper */
     .doc-wrap {

@@ -348,7 +348,10 @@
     window.assignShift = (empId, shiftCode) => {
       HRMStore.update(data => {
         const emp = data.employees.find(e => e.id === empId);
-        if (emp) emp.shift = shiftCode;
+        if (emp) {
+          emp.shift = shiftCode;
+          HRMStore.appendLog(data, currentRole, 'M03-02', `Phân ca ${shiftCode} cho ${emp.name} (${empId})`);
+        }
       });
       HRMApp.showToast(`Đã phân ca ${shiftCode} cho ${empId}`);
       render();
@@ -366,6 +369,7 @@
       HRMStore.update(data => {
         data.timesheetLocked = !data.timesheetLocked;
         locked = data.timesheetLocked;
+        HRMStore.appendLog(data, currentRole, 'M03-01', locked ? 'Chốt bảng công tháng 12 & đồng bộ sang M04' : 'Mở khóa bảng công tháng 12');
       });
       HRMApp.showToast(locked ? 'Đã chốt bảng công T12 và đồng bộ sang M04!' : 'Đã mở khóa lại bảng công T12');
       HRMApp.refreshShellBadges();
@@ -374,7 +378,10 @@
     window.setStatus = (code, status) => {
       HRMStore.update(data => {
         const target = data.requests.find(r => r.code === code);
-        if (target) target.status = status;
+        if (target) {
+          target.status = status;
+          HRMStore.appendLog(data, currentRole, 'M03-03', `${status === 'approved' ? 'Phê duyệt' : 'Từ chối'} đơn ${code} (${target.emp})`);
+        }
       });
       HRMApp.showToast(`${status === 'approved' ? 'Đã duyệt' : 'Đã từ chối'} đơn ${code}`);
       HRMApp.refreshShellBadges();
@@ -384,6 +391,7 @@
       let count = 0;
       HRMStore.update(data => {
         data.requests.forEach(r => { if (r.team && r.status === 'pending') { r.status = 'approved'; count++; } });
+        if (count) HRMStore.appendLog(data, currentRole, 'M03-03', `Duyệt nhanh ${count} đơn từ Phòng Kỹ thuật`);
       });
       HRMApp.showToast(count ? `Đã duyệt nhanh ${count} đơn của Team!` : 'Không có đơn chờ duyệt.');
       HRMApp.refreshShellBadges();
@@ -436,7 +444,8 @@
       let newCode = '';
       HRMStore.update(data => {
         newCode = `DON-2612-${String(data.requests.length + 1).padStart(2, '0')}`;
-        data.requests.unshift({ code: newCode, emp: 'Nguyễn Minh Anh', empId: 'NV0102', dept: 'Kỹ thuật', team: true, self: true, type, time, otHours, reason, status: 'pending', created: '17/12/2026 15:15' });
+        data.requests.unshift({ code: newCode, emp: 'Nguyễn Minh Anh', empId: 'NV0102', dept: 'Kỹ thuật', team: true, self: true, type, time, otHours, reason, status: 'pending', created: '18/12/2026 15:15' });
+        HRMStore.appendLog(data, 'EMP', 'M03-03', `Khởi tạo đơn ${newCode} (${type})`);
       });
       document.getElementById('newReason').value = '';
       document.getElementById('createModal').classList.remove('open');

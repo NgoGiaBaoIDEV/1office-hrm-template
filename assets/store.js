@@ -96,6 +96,11 @@ window.HRMStore = (function () {
       { key: '2FA', title: 'Xác thực 2 lớp (2FA / OTP) bắt buộc', desc: 'Áp dụng cho nhóm HR, Lãnh đạo và Admin khi đăng nhập ngoài mạng VP', enabled: true },
       { key: 'SSO', title: 'Đăng nhập một lần (SSO Google Workspace / Azure)', desc: 'Cho phép nhân viên đăng nhập 1HRM bằng email doanh nghiệp', enabled: true },
       { key: 'AUDIT', title: 'Ghi nhật ký truy cập & thay đổi phân quyền', desc: 'Lưu vết toàn bộ thao tác chỉnh sửa bảng lương & Nhóm người dùng', enabled: true }
+    ],
+    otRate: 300000,
+    auditLogs: [
+      { time: '18/12/2026 08:30', role: 'ADM', module: 'M10-01', action: 'Khởi tạo cấu hình 5 Nhóm người dùng RBAC & 2FA/SSO' },
+      { time: '18/12/2026 09:00', role: 'HR', module: 'M03-01', action: 'Đồng bộ dữ liệu máy chấm công FaceID & GPS tháng 12' }
     ]
   };
 
@@ -141,6 +146,22 @@ window.HRMStore = (function () {
       .reduce((sum, r) => sum + Number(r.otHours || 0), 0);
   }
 
+  function nowStr() {
+    const d = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  function appendLog(data, role, moduleCode, action) {
+    if (!Array.isArray(data.auditLogs)) data.auditLogs = [];
+    data.auditLogs.unshift({ time: nowStr(), role, module: moduleCode, action });
+    if (data.auditLogs.length > 40) data.auditLogs.length = 40;
+  }
+
+  function logAction(role, moduleCode, action) {
+    return update(data => appendLog(data, role, moduleCode, action));
+  }
+
   function hireCandidate(data, candId) {
     const c = data.candidates.find(x => x.id === candId);
     if (!c) return null;
@@ -175,8 +196,9 @@ window.HRMStore = (function () {
       empRate: 'Báo tăng T12',
       status: 'Chờ nộp IVAN'
     });
+    appendLog(data, 'HR', 'M01→M02', `Tuyển dụng thành công ${c.name} → Tạo hồ sơ ${newId} & BHXH chờ IVAN`);
     return newId;
   }
 
-  return { get, save, update, reset, getApprovedOtForEmp, hireCandidate };
+  return { get, save, update, reset, getApprovedOtForEmp, hireCandidate, appendLog, logAction };
 })();

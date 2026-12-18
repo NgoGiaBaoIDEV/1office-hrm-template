@@ -126,7 +126,7 @@
         HR: {
           scope: 'ALL · Full CRUD + Import Excel',
           sub: 'Quản lý tập trung hồ sơ gốc, hợp đồng ký số (M02-02), quyết định nhân sự (M02-03) và sơ đồ tổ chức (M02-04).',
-          actions: `<button class="btn" onclick="HRMApp.showToast('Đã tải mẫu & Import Excel thành công')">Import Excel (X)</button>
+          actions: `<button class="btn" onclick="exportEmployeesCsv()">Xuất Excel (CSV)</button>
                     <button class="btn btn-primary" onclick="document.getElementById('empModal').classList.add('open')">+ Thêm hồ sơ mới</button>`
         },
         MGR: {
@@ -264,6 +264,7 @@
                   : (hideSensitive && !e.self) ? `<span style="color:#94A3B8;font-size:12px;">Ẩn (Bảo mật HĐ)</span>` : `<span>${e.contract}</span>`;
                 let act = `<button class="btn-xs btn-cancel" onclick="event.stopPropagation();openDrawer('${e.id}')">Chi tiết</button>`;
                 if (role === 'ADM' && e.account === 'Chờ kích hoạt') act = `<button class="btn-xs btn-ok" onclick="event.stopPropagation();activateUser('${e.id}')">Kích hoạt User</button>`;
+                else if (role === 'HR' && e.status === 'expiring') act = `<button class="btn-xs btn-ok" onclick="event.stopPropagation();renewContract('${e.id}')">Gia hạn HĐ</button>`;
                 else if (role === 'EMP' && e.self) act = `<button class="btn-xs btn-ok" onclick="event.stopPropagation();openSelfModal()">Cập nhật Self</button>`;
                 return `
                   <tr class="clickable" onclick="openDrawer('${e.id}')">
@@ -284,11 +285,40 @@
       const next = document.getElementById('empSearch');
       if (next) { next.focus(); next.setSelectionRange(pos, pos); }
     };
+    window.exportEmployeesCsv = () => {
+      const list = HRMStore.get().employees;
+      HRMApp.exportCsv(
+        '1HRM_DanhSachNhanSu.csv',
+        ['Mã NV', 'Họ và tên', 'Phòng ban', 'Chức danh', 'Email', 'Điện thoại', 'Hợp đồng', 'Hạn HĐ', 'Tài khoản'],
+        list.map(e => [e.id, e.name, e.dept, e.title, e.email, e.phone, e.contract, e.expiry, e.account])
+      );
+      HRMStore.logAction('HR', 'M02-01', `Xuất danh sách ${list.length} hồ sơ nhân sự (CSV)`);
+      HRMApp.showToast('Đã tải xuống file 1HRM_DanhSachNhanSu.csv');
+    };
+    window.renewContract = (id) => {
+      let name = '';
+      HRMStore.update(data => {
+        const e = data.employees.find(x => x.id === id);
+        if (e) {
+          name = e.name;
+          e.contract = 'HĐ 24 tháng (Ký số)';
+          e.expiry = '18/12/2028';
+          e.status = 'active';
+          HRMStore.appendLog(data, 'HR', 'M02-02', `Ký số gia hạn hợp đồng 24 tháng cho ${e.name} (${e.id})`);
+        }
+      });
+      HRMApp.showToast(`Đã ký số gia hạn hợp đồng cho ${name}`);
+      render(currentRole);
+    };
     window.activateUser = (id) => {
       let name = '';
       HRMStore.update(data => {
         const e = data.employees.find(x => x.id === id);
-        if (e) { e.account = 'Đã kích hoạt'; name = e.name; }
+        if (e) {
+          e.account = 'Đã kích hoạt';
+          name = e.name;
+          HRMStore.appendLog(data, 'ADM', 'M10-02', `Kích hoạt tài khoản đăng nhập cho ${e.name} (${e.id})`);
+        }
       });
       HRMApp.showToast(`Đã kích hoạt tài khoản đăng nhập cho ${name}`);
       HRMApp.refreshShellBadges();
@@ -303,6 +333,7 @@
       HRMStore.update(data => {
         id = `NV0${400 + data.employees.length}`;
         data.employees.unshift({ id, name, dept, title, email, phone: '0909 000 111', shift: 'CA-HC', contract: 'HĐ Thử việc 2 tháng', expiry: '17/02/2027', status: 'trial', account: 'Chờ kích hoạt', team: dept === 'Kỹ thuật', self: false });
+        HRMStore.appendLog(data, 'HR', 'M02-01', `Thêm mới hồ sơ nhân sự ${name} (${id})`);
       });
       document.getElementById('eName').value = '';
       document.getElementById('empModal').classList.remove('open');
@@ -317,7 +348,8 @@
       let code = '';
       HRMStore.update(data => {
         code = `QD-2026-${20 + data.decisions.length}`;
-        data.decisions.unshift({ code, emp, self: emp === 'Nguyễn Minh Anh', type, detail, date: '17/12/2026', status: 'Đã ký số' });
+        data.decisions.unshift({ code, emp, self: emp === 'Nguyễn Minh Anh', type, detail, date: '18/12/2026', status: 'Đã ký số' });
+        HRMStore.appendLog(data, 'HR', 'M02-03', `Ban hành quyết định ${code} (${type}) cho ${emp}`);
       });
       document.getElementById('dDetail').value = '';
       document.getElementById('decModal').classList.remove('open');
@@ -358,7 +390,7 @@
         <div class="detail-row"><span>Ca làm việc (M03-02):</span><strong>${e.shift || 'CA-HC'}</strong></div>
         <div class="detail-row"><span>Tài khoản hệ thống:</span><strong>${e.account}</strong></div>`;
       document.getElementById('drawerContract').innerHTML = canSeeContract
-        ? `<div class="detail-grid"><strong style="color:var(--orange-hover);">Thông tin Hợp đồng lao động (M02-02)</strong><div class="detail-row"><span>Loại hợp đồng:</span><strong>${e.contract}</strong></div><div class="detail-row"><span>Ngày hết hạn:</span><strong>${e.expiry}</strong></div></div>`
+        ? `<div class="detail-grid"><strong style="color:var(--orange-hover);">Thông tin Hợp đồng lao động (M02-02)</strong><div class="detail-row"><span>Loại hợp đồng:</span><strong>${e.contract}</strong></div><div class="detail-row"><span>Ngày hết hạn:</span><strong>${e.expiry}</strong></div>${currentRole==='HR' && e.status!=='active' ? `<button class="btn btn-primary" style="margin-top:6px;" onclick="renewContract('${e.id}');closeDrawer();">Gia hạn / Ký số HĐ 24 tháng</button>` : ''}</div>`
         : `<div class="detail-grid"><span style="color:var(--slate-600);">Chi tiết hợp đồng &amp; bảo mật nhân sự được ẩn theo phân quyền RBAC của vai trò <b>${currentRole}</b>.</span></div>`;
       document.getElementById('drawerBackdrop').classList.add('open');
     };

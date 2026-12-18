@@ -94,6 +94,7 @@
             updated++;
           }
         });
+        if (updated > 0) HRMStore.appendLog(d, 'HR', 'M05-02', `Ký số & nộp ${updated} hồ sơ BHXH lên cổng IVAN`);
       });
       HRMApp.showToast(updated ? `Đã ký số & nộp thành công ${updated} hồ sơ lên cổng IVAN!` : 'Tất cả hồ sơ kỳ này đã được nộp.');
       HRMApp.refreshShellBadges();

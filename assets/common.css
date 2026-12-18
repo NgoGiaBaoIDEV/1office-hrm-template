@@ -489,4 +489,14 @@ tbody tr:last-child td { border-bottom: none; }
   .kpi-val { font-size: 19px; }
   .subnav { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
   .subnav-btn { white-space: nowrap; padding: 7px 11px; font-size: 12px; }
+  th, td { padding: 8px 10px; font-size: 12px; }
+}
+
+@media print {
+  @page { size: A4; margin: 12mm; }
+  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  body { background: #fff; }
+  .sidebar, .topbar, .subnav, .ph-actions, .filter-bar, .toast, .sidebar-overlay { display: none !important; }
+  .content { padding: 0; gap: 12px; }
+  .page-header, .kpi-card, .workspace-card { box-shadow: none; }
 }

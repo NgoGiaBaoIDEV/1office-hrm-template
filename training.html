@@ -43,6 +43,34 @@
     </div>
   </div>
 
+  <!-- Propose Training Modal (MGR) -->
+  <div class="modal-backdrop" id="proposeModal">
+    <div class="modal">
+      <h3>Đề xuất Khóa đào tạo cho Team (MGR → HR)</h3>
+      <div class="fg"><label>Chủ đề / Kỹ năng cần đào tạo</label><input type="text" id="pTitle" placeholder="VD: Kiểm thử tự động Playwright" /></div>
+      <div class="fg"><label>Ngày dự kiến</label><input type="text" id="pDate" value="05/01/2027" /></div>
+      <div class="modal-foot">
+        <button class="btn" onclick="document.getElementById('proposeModal').classList.remove('open')">Hủy</button>
+        <button class="btn btn-primary" onclick="proposeCourse()">Gửi đề xuất tới HR</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rate Trainer Modal (EMP · M09-02) -->
+  <div class="modal-backdrop" id="rateModal">
+    <div class="modal">
+      <h3 id="rateModalTitle">Đánh giá chất lượng khóa học (M09-02)</h3>
+      <div class="fg"><label>Số sao đánh giá</label>
+        <select id="rStars"><option value="5/5 ★">5/5 ★ · Rất hữu ích</option><option value="4/5 ★">4/5 ★ · Tốt</option><option value="3/5 ★">3/5 ★ · Khá</option></select>
+      </div>
+      <div class="fg"><label>Nhận xét</label><textarea id="rComment" rows="2" placeholder="Chia sẻ góp ý về giảng viên và nội dung..."></textarea></div>
+      <div class="modal-foot">
+        <button class="btn" onclick="document.getElementById('rateModal').classList.remove('open')">Hủy</button>
+        <button class="btn btn-primary" onclick="saveCourseRating()">Gửi đánh giá</button>
+      </div>
+    </div>
+  </div>
+
   <script src="assets/store.js"></script>
   <script src="assets/common.js"></script>
   <script>
@@ -67,7 +95,7 @@
       actions.innerHTML = role === 'HR'
         ? `<button class="btn btn-primary" onclick="document.getElementById('courseModal').classList.add('open')">+ Tạo khóa đào tạo</button>`
         : role === 'MGR'
-          ? `<button class="btn btn-primary" onclick="HRMApp.showToast('Đã gửi đề xuất đào tạo cho Phòng Kỹ thuật tới HR')">Đề xuất khóa học cho Team</button>`
+          ? `<button class="btn btn-primary" onclick="document.getElementById('proposeModal').classList.add('open')">Đề xuất khóa học cho Team</button>`
           : '';
 
       const avgPct = Math.round(data.courses.reduce((s, c) => s + c.progress, 0) / data.courses.length);
@@ -94,8 +122,16 @@
                   <td style="min-width:120px;"><div class="bar-row-top"><span>${c.progress}%</span></div><div class="bar-track"><div class="bar-fill" style="width:${c.progress}%"></div></div></td>
                   <td>
                     ${role === 'EMP'
-                      ? `<button class="btn-xs btn-ok" onclick="completeStep('${c.id}')">${c.progress===100?'Đã hoàn thành ✓':'Học +35%'}</button>`
-                      : `<span class="badge ${c.status==='Hoàn thành'?'b-approved':'b-info'}">${c.status}</span>`}
+                      ? (c.progress === 100
+                          ? (c.rating
+                              ? `<span class="badge b-approved">${c.rating}</span>`
+                              : `<button class="btn-xs btn-ok" onclick="openRateModal('${c.id}')">Đánh giá lớp</button>`)
+                          : c.status === 'Chờ HR duyệt'
+                            ? `<span class="badge b-pending">Chờ HR mở lớp</span>`
+                            : `<button class="btn-xs btn-ok" onclick="completeStep('${c.id}')">Học +35%</button>`)
+                      : (role === 'HR' && c.status === 'Chờ HR duyệt')
+                        ? `<button class="btn-xs btn-ok" onclick="approveCourse('${c.id}')">Duyệt mở lớp</button>`
+                        : `<span class="badge ${c.status==='Hoàn thành'?'b-approved':c.status==='Chờ HR duyệt'?'b-pending':'b-info'}">${c.status}</span>`}
                   </td>
                 </tr>`).join('')}
             </tbody>
@@ -118,6 +154,52 @@
       render(currentRole);
     };
 
+    let ratingCourseId = null;
+    window.openRateModal = (id) => {
+      ratingCourseId = id;
+      const c = HRMStore.get().courses.find(x => x.id === id);
+      document.getElementById('rateModalTitle').textContent = `Đánh giá khóa: ${c ? c.title : id}`;
+      document.getElementById('rateModal').classList.add('open');
+    };
+    window.saveCourseRating = () => {
+      const stars = document.getElementById('rStars').value;
+      HRMStore.update(d => {
+        const c = d.courses.find(x => x.id === ratingCourseId);
+        if (c) {
+          c.rating = stars;
+          HRMStore.appendLog(d, 'EMP', 'M09-02', `Đánh giá khóa ${c.id} (${c.title}): ${stars}`);
+        }
+      });
+      document.getElementById('rComment').value = '';
+      document.getElementById('rateModal').classList.remove('open');
+      HRMApp.showToast(`Cảm ơn bạn đã gửi đánh giá ${stars}!`);
+      render(currentRole);
+    };
+    window.approveCourse = (id) => {
+      HRMStore.update(d => {
+        const c = d.courses.find(x => x.id === id);
+        if (c) {
+          c.status = 'Sắp mở lớp';
+          HRMStore.appendLog(d, 'HR', 'M09-01', `Duyệt mở lớp khóa đào tạo đề xuất ${c.id}: ${c.title}`);
+        }
+      });
+      HRMApp.showToast(`Đã duyệt mở lớp khóa ${id}!`);
+      render(currentRole);
+    };
+    window.proposeCourse = () => {
+      const title = document.getElementById('pTitle').value.trim() || 'Đào tạo kỹ năng chuyên môn Team';
+      const date = document.getElementById('pDate').value.trim() || '05/01/2027';
+      let id = '';
+      HRMStore.update(d => {
+        id = `TRN-0${d.courses.length + 1}`;
+        d.courses.unshift({ id, title, trainer: 'Chờ HR sắp xếp', dept: 'Kỹ thuật', date, progress: 0, status: 'Chờ HR duyệt' });
+        HRMStore.appendLog(d, 'MGR', 'M09-01', `Đề xuất khóa học ${id} cho Phòng Kỹ thuật: ${title}`);
+      });
+      document.getElementById('pTitle').value = '';
+      document.getElementById('proposeModal').classList.remove('open');
+      HRMApp.showToast(`Đã gửi đề xuất ${id} tới bộ phận HR!`);
+      render(currentRole);
+    };
     window.addCourse = () => {
       const title = document.getElementById('cTitle').value.trim() || 'Khóa đào tạo mới';
       const trainer = document.getElementById('cTrainer').value.trim() || 'Giảng viên nội bộ';
@@ -127,6 +209,7 @@
       HRMStore.update(d => {
         id = `TRN-0${d.courses.length + 1}`;
         d.courses.unshift({ id, title, trainer, dept, date, progress: 0, status: 'Sắp mở lớp' });
+        HRMStore.appendLog(d, 'HR', 'M09-01', `Tạo khóa đào tạo mới ${id}: ${title}`);
       });
       document.getElementById('cTitle').value = '';
       document.getElementById('courseModal').classList.remove('open');

@@ -28,6 +28,7 @@
         <button class="subnav-btn active" onclick="setSubView('groups')">M10-01 · Nhóm người dùng (RBAC)</button>
         <button class="subnav-btn" onclick="setSubView('accounts')">M10-02 · Tài khoản &amp; Bảo mật 2FA</button>
         <button class="subnav-btn" onclick="setSubView('workflows')">M10-03 · Workflow duyệt động</button>
+        <button class="subnav-btn" onclick="setSubView('logs')">M10 · Nhật ký hoạt động (Audit Log)</button>
       </div>
 
       <section class="kpi-grid" id="kpiGrid"></section>
@@ -52,7 +53,7 @@
     function setSubView(v) {
       subView = v;
       document.querySelectorAll('#subnav .subnav-btn').forEach((b, i) => {
-        b.classList.toggle('active', (i === 0 && v === 'groups') || (i === 1 && v === 'accounts') || (i === 2 && v === 'workflows'));
+        b.classList.toggle('active', (i === 0 && v === 'groups') || (i === 1 && v === 'accounts') || (i === 2 && v === 'workflows') || (i === 3 && v === 'logs'));
       });
       render(currentRole);
     }
@@ -76,7 +77,8 @@
       const titles = {
         groups: ['Cài đặt Hệ thống &amp; Nhóm người dùng (RBAC)', 'M10-01'],
         accounts: ['Kích hoạt Tài khoản &amp; Bảo mật 2FA / SSO', 'M10-02'],
-        workflows: ['Cấu hình Quy trình Phê duyệt động (Workflow)', 'M10-03']
+        workflows: ['Cấu hình Quy trình Phê duyệt động (Workflow)', 'M10-03'],
+        logs: ['Nhật ký hoạt động Hệ thống (Audit Log)', 'M10 · Log']
       };
       document.getElementById('pageTitle').innerHTML = titles[subView][0];
       document.getElementById('scrChip').textContent = titles[subView][1];
@@ -135,6 +137,33 @@
         return;
       }
 
+      if (subView === 'logs') {
+        const logs = data.auditLogs || [];
+        ws.innerHTML = `
+          <div class="card-head">
+            <h2>Nhật ký thao tác người dùng (${logs.length} bản ghi gần nhất)</h2>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn" onclick="exportAuditCsv()">Xuất CSV Log</button>
+              ${role === 'ADM' ? `<button class="btn" onclick="clearAuditLogs()">Xóa nhật ký</button>` : ''}
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Thời gian</th><th>Vai trò</th><th>Phân hệ</th><th>Nội dung thao tác</th></tr></thead>
+              <tbody>
+                ${logs.length ? logs.map(l => `
+                  <tr>
+                    <td><span class="muted">${l.time}</span></td>
+                    <td><span class="badge b-adm">${l.role}</span></td>
+                    <td><span class="req-id">${l.module}</span></td>
+                    <td>${l.action}</td>
+                  </tr>`).join('') : `<tr><td colspan="4" class="empty">Chưa có bản ghi Audit Log nào. Hãy thực hiện thao tác trên các phân hệ để ghi nhận.</td></tr>`}
+              </tbody>
+            </table>
+          </div>`;
+        return;
+      }
+
       const countsByRole = { ADM: 2, HR: 14, MGR: 58, EMP: 742, DIR: 7 };
       ws.innerHTML = `
         <div class="card-head"><h2>Danh sách Nhóm người dùng &amp; Quyền hạn 1HRM (M10-01)</h2><a class="btn" href="sitemap.html">Đối chiếu Ma trận Sitemap →</a></div>
@@ -157,16 +186,36 @@
     }
 
     window.toggleWf = (i) => {
-      let code = '';
-      HRMStore.update(d => { d.workflows[i].enabled = !d.workflows[i].enabled; code = d.workflows[i].code; });
+      let code = '', enabled = false;
+      HRMStore.update(d => {
+        d.workflows[i].enabled = !d.workflows[i].enabled;
+        code = d.workflows[i].code;
+        enabled = d.workflows[i].enabled;
+        HRMStore.appendLog(d, currentRole, 'M10-03', `${enabled ? 'Kích hoạt' : 'Tạm dừng'} quy trình ${code}`);
+      });
       HRMApp.showToast(`Đã lưu trạng thái ${code}`);
       HRMApp.refreshShellBadges();
       render(currentRole);
     };
     window.toggleSec = (i) => {
-      let key = '';
-      HRMStore.update(d => { d.secSettings[i].enabled = !d.secSettings[i].enabled; key = d.secSettings[i].key; });
+      let key = '', enabled = false;
+      HRMStore.update(d => {
+        d.secSettings[i].enabled = !d.secSettings[i].enabled;
+        key = d.secSettings[i].key;
+        enabled = d.secSettings[i].enabled;
+        HRMStore.appendLog(d, currentRole, 'M10-02', `${enabled ? 'Bật' : 'Tắt'} chính sách bảo mật ${key}`);
+      });
       HRMApp.showToast(`Đã lưu chính sách ${key}`);
+      render(currentRole);
+    };
+    window.exportAuditCsv = () => {
+      const logs = HRMStore.get().auditLogs || [];
+      HRMApp.exportCsv('1HRM_Audit_Log.csv', ['Thời gian', 'Vai trò', 'Phân hệ', 'Nội dung thao tác'], logs.map(l => [l.time, l.role, l.module, l.action]));
+      HRMApp.showToast('Đã xuất file CSV Audit Log!');
+    };
+    window.clearAuditLogs = () => {
+      HRMStore.update(d => { d.auditLogs = []; });
+      HRMApp.showToast('Đã xóa toàn bộ Audit Log!');
       render(currentRole);
     };
 

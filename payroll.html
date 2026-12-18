@@ -45,14 +45,14 @@
     ];
 
     let subView = 'sheets';
-    const OT_RATE = 300000;
     const fmt = (n) => n.toLocaleString('vi-VN') + ' đ';
 
     function calcRow(data, r) {
       const ts = data.timesheets.find(t => t.id === r.id) || { actual: 22, std: 22, baseOt: 0 };
       const extraOt = HRMStore.getApprovedOtForEmp(data, r.id);
       const totalOt = ts.baseOt + extraOt;
-      const otPay = r.baseOtPay + Math.round(extraOt * OT_RATE);
+      const otRate = Number(data.otRate || 300000);
+      const otPay = r.baseOtPay + Math.round(extraOt * otRate);
       const gross = r.baseSalary + r.allowance + r.kpiBonus + otPay;
       const deduct = r.bhxh + r.tax;
       const net = gross - deduct;
@@ -98,7 +98,7 @@
         document.getElementById('scrChip').textContent = 'M04-03';
         document.getElementById('scopeChip').textContent = 'SELF · Nguyễn Minh Anh (Read Only)';
         document.getElementById('roleSub').textContent = 'Tự động cộng thêm giờ OT đã được duyệt từ M03-03 và công thực tế từ M03-01.';
-        actions.innerHTML = `<button class="btn btn-primary" onclick="HRMApp.showToast('Đã tải xuống Phiếu lương PDF có bảo mật mật khẩu')">Tải phiếu lương PDF</button>`;
+        actions.innerHTML = `<button class="btn btn-primary" onclick="window.print()">In / Tải Phiếu lương PDF</button>`;
 
         kpi.innerHTML = [
           { label: 'Tổng thu nhập (Gross)', val: fmt(c.gross), sub: 'Gồm lương cứng, phụ cấp, KPI, OT' },
@@ -134,7 +134,8 @@
         : 'Kiểm soát tổng quỹ lương doanh nghiệp, so sánh ngân sách và phê duyệt lệnh chi lương.';
 
       actions.innerHTML = role === 'HR'
-        ? `<button class="btn" onclick="HRMApp.showToast('Đã đồng bộ lại dữ liệu công &amp; OT từ M03!');render('HR');">Đồng bộ lại M03</button>
+        ? `<button class="btn" onclick="exportPayrollCsv()">Xuất Bảng lương CSV</button>
+           <button class="btn" onclick="HRMApp.showToast('Đã đồng bộ lại dữ liệu công &amp; OT từ M03!');render('HR');">Đồng bộ lại M03</button>
            <button class="btn btn-primary" onclick="releasePayroll()">${data.salaryReleased ? 'Đã phát hành phiếu lương ✓' : 'Chốt &amp; Phát hành phiếu lương'}</button>`
         : `<button class="btn btn-primary" onclick="approveDir()">${data.dirApproved ? 'Đã duyệt chi quỹ lương ✓' : 'Duyệt chi bảng lương'}</button>`;
 
@@ -154,7 +155,12 @@
         ws.innerHTML = `
           <div class="card-head">
             <h2>Cấu hình Công thức lương &amp; Thuế TNCN (M04-01)</h2>
-            <button class="btn btn-primary" onclick="HRMApp.showToast('Đã lưu bộ công thức tính lương kỳ 12/2026')">Lưu công thức</button>
+            <button class="btn btn-primary" onclick="saveOtFormula()">Lưu công thức</button>
+          </div>
+          <div class="card-body" style="border-bottom:1px solid var(--border);display:flex;flex-wrap:wrap;align-items:center;gap:12px;">
+            <label style="font-weight:700;">Đơn giá làm thêm giờ OT mặc định (VNĐ/giờ):</label>
+            <input type="number" class="input" id="otRateInput" step="50000" min="100000" value="${Number(data.otRate || 300000)}" style="width:170px;" />
+            <span style="font-size:12px;color:var(--slate-600);">Áp dụng ngay vào cột OT &amp; Thực lĩnh ở M04-02 và M04-03</span>
           </div>
           <div class="table-wrap">
             <table>
@@ -195,14 +201,39 @@
         </div>`;
     }
 
+    window.saveOtFormula = () => {
+      const rate = Math.max(100000, Number(document.getElementById('otRateInput')?.value || 300000));
+      HRMStore.update(d => {
+        d.otRate = rate;
+        HRMStore.appendLog(d, 'HR', 'M04-01', `Cập nhật đơn giá OT = ${fmt(rate)}/giờ`);
+      });
+      HRMApp.showToast(`Đã lưu đơn giá OT: ${fmt(rate)}/giờ và tính lại bảng lương!`);
+      render('HR');
+    };
+    window.exportPayrollCsv = () => {
+      const data = HRMStore.get();
+      const rows = data.payrollRows.map(r => {
+        const c = calcRow(data, r);
+        return [r.id, r.name, r.dept, c.workDays, `${c.totalOt}h`, c.gross, c.deduct, c.net];
+      });
+      HRMApp.exportCsv('1HRM_BangLuong_T12.csv', ['Mã NV', 'Họ tên', 'Phòng ban', 'Công', 'OT duyệt', 'Tổng Gross', 'Khấu trừ', 'Thực lĩnh'], rows);
+      HRMStore.logAction('HR', 'M04-02', `Xuất bảng lương tháng 12 (${rows.length} nhân sự) ra CSV`);
+      HRMApp.showToast('Đã tải xuống file 1HRM_BangLuong_T12.csv');
+    };
     window.releasePayroll = () => {
-      HRMStore.update(d => { d.salaryReleased = true; });
+      HRMStore.update(d => {
+        d.salaryReleased = true;
+        HRMStore.appendLog(d, 'HR', 'M04-02', 'Chốt bảng lương T12 & phát hành Phiếu lương số (M04-03)');
+      });
       HRMApp.showToast('Đã chốt bảng lương và phát hành Phiếu lương (M04-03)!');
       HRMApp.refreshShellBadges();
       render(HRMApp.getRole());
     };
     window.approveDir = () => {
-      HRMStore.update(d => { d.dirApproved = true; });
+      HRMStore.update(d => {
+        d.dirApproved = true;
+        HRMStore.appendLog(d, 'DIR', 'M04-02', 'Ban Lãnh đạo phê duyệt chi trả Bảng lương tháng 12');
+      });
       HRMApp.showToast('Ban Lãnh đạo đã phê duyệt chi trả Bảng lương tháng 12!');
       HRMApp.refreshShellBadges();
       render(HRMApp.getRole());

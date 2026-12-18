@@ -62,6 +62,19 @@
     </div>
   </div>
 
+  <!-- Create Campaign Modal (M01-02) -->
+  <div class="modal-backdrop" id="campModal">
+    <div class="modal">
+      <h3>Tạo Chiến dịch tuyển dụng mới (M01-02)</h3>
+      <div class="fg"><label>Tên chiến dịch</label><input type="text" id="campName" placeholder="VD: Tuyển dụng Tech Lead Q1/2027" /></div>
+      <div class="fg"><label>Kênh đăng tin</label><input type="text" id="campChannel" value="ITviec, LinkedIn, TopCV" /></div>
+      <div class="modal-foot">
+        <button class="btn" onclick="document.getElementById('campModal').classList.remove('open')">Hủy</button>
+        <button class="btn btn-primary" onclick="addCampaign()">Tạo chiến dịch</button>
+      </div>
+    </div>
+  </div>
+
   <script src="assets/store.js"></script>
   <script src="assets/common.js"></script>
   <script>
@@ -163,18 +176,22 @@
           return;
         }
         ws.innerHTML = `
-          <div class="card-head"><h2>Chiến dịch &amp; Tin tuyển dụng đa kênh (M01-02)</h2></div>
+          <div class="card-head">
+            <h2>Chiến dịch &amp; Tin tuyển dụng đa kênh (M01-02)</h2>
+            <button class="btn btn-primary" onclick="document.getElementById('campModal').classList.add('open')">+ Tạo chiến dịch</button>
+          </div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Mã CD</th><th>Tên chiến dịch</th><th>Kênh đăng tin</th><th>Hồ sơ thu về</th><th>Trạng thái</th></tr></thead>
+              <thead><tr><th>Mã CD</th><th>Tên chiến dịch</th><th>Kênh đăng tin</th><th>Hồ sơ thu về</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
               <tbody>
-                ${data.campaigns.map(c => `
+                ${data.campaigns.map((c, idx) => `
                   <tr>
                     <td><span class="req-id">${c.code}</span></td>
                     <td><strong>${c.name}</strong></td>
                     <td>${c.channel}</td>
                     <td><strong>${c.applicants} CV</strong></td>
-                    <td><span class="badge b-approved">${c.status}</span></td>
+                    <td><span class="badge ${c.status==='Đang chạy'?'b-approved':'b-pending'}">${c.status}</span></td>
+                    <td><button class="btn-xs btn-cancel" onclick="toggleCampaign(${idx})">${c.status==='Đang chạy'?'Tạm dừng':'Kích hoạt lại'}</button></td>
                   </tr>`).join('')}
               </tbody>
             </table>
@@ -214,10 +231,41 @@
         </div>`;
     }
 
+    window.toggleCampaign = (idx) => {
+      let msg = '';
+      HRMStore.update(d => {
+        const c = d.campaigns[idx];
+        if (!c) return;
+        c.status = c.status === 'Đang chạy' ? 'Tạm dừng' : 'Đang chạy';
+        msg = `${c.code}: ${c.status}`;
+        HRMStore.appendLog(d, 'HR', 'M01-02', `Chuyển trạng thái chiến dịch ${c.code} sang ${c.status}`);
+      });
+      if (msg) HRMApp.showToast(msg);
+      render(currentRole);
+    };
+
+    window.addCampaign = () => {
+      const name = document.getElementById('campName').value.trim() || 'Chiến dịch tuyển dụng mới';
+      const channel = document.getElementById('campChannel').value.trim() || 'TopCV, LinkedIn';
+      let code = '';
+      HRMStore.update(d => {
+        code = `CD-Q1-0${d.campaigns.length + 1}`;
+        d.campaigns.unshift({ code, name, channel, applicants: 0, status: 'Đang chạy' });
+        HRMStore.appendLog(d, 'HR', 'M01-02', `Khởi tạo chiến dịch tuyển dụng ${code}: ${name}`);
+      });
+      document.getElementById('campName').value = '';
+      document.getElementById('campModal').classList.remove('open');
+      HRMApp.showToast(`Đã tạo chiến dịch ${code}`);
+      render(currentRole);
+    };
+
     window.approveReq = (code) => {
       HRMStore.update(data => {
         const r = data.requisitions.find(x => x.code === code);
-        if (r) r.status = 'approved';
+        if (r) {
+          r.status = 'approved';
+          HRMStore.appendLog(data, 'DIR', 'M01-01', `Phê duyệt định biên ${code} (${r.pos})`);
+        }
       });
       HRMApp.showToast(`Đã phê duyệt định biên ${code}`);
       HRMApp.refreshShellBadges();
